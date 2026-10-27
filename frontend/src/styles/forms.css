@@ -1,0 +1,34 @@
+.form-page { max-width: 1320px; }
+.wizard-head { padding: 22px 28px; }
+.form-section { padding: 24px 26px; }
+.section-title { display: flex; gap: 13px; align-items: flex-start; margin-bottom: 22px; }
+.section-title > span { width: 34px; height: 34px; flex: none; display: grid; place-items: center; border-radius: 6px; background: #edf7f5; color: #16796f; font-size: 12px; font-weight: 800; }
+.section-title h2 { margin: 0 0 4px; font-size: 19px; }
+.section-title p { margin: 0; color: #778393; font-size: 12px; }
+.scene-picker { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.scene-picker button { position: relative; min-height: 154px; padding: 17px; text-align: left; border: 1px solid #dce3e8; border-radius: 7px; background: #fff; color: #283444; cursor: pointer; }
+.scene-picker button:hover, .scene-picker button.selected { border-color: #16796f; background: #f5fbfa; box-shadow: 0 0 0 2px rgba(22,121,111,.08); }
+.pick-icon { width: 36px; height: 36px; display: grid; place-items: center; margin-bottom: 11px; border-radius: 6px; background: #eef3f7; color: #2f6fdd; }
+.scene-picker strong, .scene-picker small { display: block; }
+.scene-picker small { margin-top: 4px; color: #16796f; }
+.scene-picker p { margin: 9px 0 0; color: #778393; font-size: 11px; line-height: 1.6; }
+.selected-mark { position: absolute; top: 12px; right: 12px; color: #16796f; }
+.form-grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 18px; margin-top: 24px; padding-top: 20px; border-top: 1px solid #e8ecef; }
+.form-grid label > span, .compact-form label > span { display: block; margin-bottom: 7px; color: #455264; font-size: 12px; font-weight: 700; }
+.form-grid .ant-input-number, .form-grid .ant-select, .compact-form .ant-select { width: 100%; }
+.actor-picker { width: 100%; display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 11px; }
+.actor-option { min-height: 78px; display: grid; grid-template-columns: auto 1fr 112px; align-items: center; gap: 12px; padding: 13px 15px; border: 1px solid #dfe5e9; border-radius: 7px; }
+.actor-option:has(.ant-checkbox-checked) { border-color: #65a99f; background: #f6fbfa; }
+.actor-option strong, .actor-option span { display: block; }.actor-option span { margin-top: 3px; color: #7a8695; font-size: 11px; }
+.inline-config { display: flex; justify-content: space-between; align-items: center; margin-top: 18px; padding: 14px 16px; border: 1px solid #e2e7eb; border-radius: 7px; background: #f8fafb; }
+.inline-config strong, .inline-config span { display: block; }.inline-config span { margin-top: 3px; color: #7b8796; font-size: 11px; }
+.policy-grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 14px; }
+.policy-grid > label { padding: 16px 20px 12px; border: 1px solid #dfe5e9; border-radius: 7px; }
+.policy-grid > label > div { display: flex; justify-content: space-between; }.policy-grid strong { font-size: 13px; }.policy-grid span { color: #7d8998; font-size: 11px; }
+.review-layout { display: grid; grid-template-columns: minmax(0,1fr) 300px; gap: 18px; }
+.review-list { margin: 0; }.review-list > div { display: grid; grid-template-columns: 130px 1fr; padding: 15px 0; border-bottom: 1px solid #e8ecef; }.review-list dt { color: #7a8695; }.review-list dd { margin: 0; font-weight: 600; }
+.run-summary { align-self: start; background: #173a3a; color: #fff; border-color: #173a3a; }.run-summary span, .run-summary strong, .run-summary p { display: block; }.run-summary span { color: #a9c4c1; font-size: 12px; }.run-summary strong { margin: 10px 0 4px; font-size: 25px; }.run-summary p { color: #a9c4c1; font-size: 11px; }.run-summary .ant-btn { width: 100%; margin-top: 18px; }
+.wizard-actions { display: flex; justify-content: space-between; gap: 12px; }.wizard-actions > div { display: flex; gap: 9px; }
+
+@media (max-width: 900px) { .scene-picker { grid-template-columns: repeat(2,1fr); }.actor-picker { grid-template-columns: 1fr; }.review-layout { grid-template-columns: 1fr; }.run-summary { width: 100%; } }
+@media (max-width: 620px) { .wizard-head { overflow-x: auto; }.wizard-head .ant-steps { min-width: 620px; }.scene-picker, .policy-grid, .form-grid { grid-template-columns: 1fr; }.actor-option { grid-template-columns: auto 1fr; }.actor-option .ant-select { grid-column: 2; width: 100%; }.form-section { padding: 18px 15px; }.wizard-actions { align-items: stretch; }.wizard-actions > div { flex-direction: column-reverse; }.review-list > div { grid-template-columns: 1fr; gap: 4px; } }
