@@ -1,0 +1,39 @@
+.login-screen { min-height: 100vh; display: grid; place-items: center; padding: 32px 16px; background: var(--saas_dashboard-color-4); }
+.login-content { width: min(100%, 440px); }
+.login-brand { display: flex; align-items: center; gap: 12px; margin-bottom: 24px; }
+.login-brand .brand-mark { flex: none; border-color: var(--saas_dashboard-color-1); background: var(--saas_dashboard-color-1); color: #fff; }
+.login-brand strong, .login-brand span { display: block; }
+.login-brand strong { color: var(--saas_dashboard-color-5); font-size: 18px; }
+.login-brand div span { margin-top: 2px; color: #697b83; font-size: 12px; }
+.login-panel { padding: 30px; border: 1px solid var(--saas_dashboard-color-3); border-radius: 7px; background: #fff; }
+.login-heading { margin-bottom: 26px; }
+.login-heading > span { color: var(--saas_dashboard-color-1); font-size: 12px; font-weight: 700; }
+.login-heading h1 { margin: 6px 0 5px; font-size: 26px; }
+.login-heading p { margin: 0; color: #73818d; font-size: 13px; }
+.login-panel .ant-form-item { margin-bottom: 18px; }
+.login-demo { display: grid; gap: 12px; margin-top: 24px; padding-top: 22px; border-top: 1px solid #e5ebed; }
+.login-footnote { margin: 18px 0 0; color: #71808a; text-align: center; font-size: 12px; }
+.access-page { max-width: 1320px; }
+.access-heading, .access-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.access-heading > div > span { color: #71808a; font-size: 12px; }
+.access-heading h2 { margin: 4px 0 0; font-size: 23px; }
+.access-section { min-width: 0; padding: 20px 0 0; border-top: 1px solid #d9e2e5; }
+.access-toolbar { margin-bottom: 16px; }
+.access-toolbar h3 { margin: 0 0 3px; font-size: 16px; }
+.access-toolbar span { color: #75828e; font-size: 12px; }
+.access-toolbar .ant-input-affix-wrapper { width: min(100%, 290px); }
+.access-section .ant-table-wrapper { overflow: hidden; border: 1px solid var(--saas_dashboard-color-3); border-radius: 7px; background: #fff; }
+.role-rows { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+.role-rows > div { padding: 14px 0; border-top: 1px solid #e1e8ea; }
+.role-rows strong, .role-rows span { display: block; }
+.role-rows strong { margin-bottom: 5px; font-size: 13px; }
+.role-rows span, .modal-note { color: #778590; font-size: 12px; line-height: 1.5; }
+.modal-note { margin: 0; }
+@media (max-width: 720px) {
+  .login-panel { padding: 24px 20px; }
+  .access-page { padding-bottom: 80px; }
+  .access-heading, .access-toolbar { align-items: flex-start; }
+  .access-toolbar { flex-direction: column; }
+  .access-toolbar .ant-input-affix-wrapper { width: 100%; }
+  .role-rows { grid-template-columns: 1fr; gap: 0; }
+}

@@ -1,8 +1,9 @@
 import { Button, Checkbox, Input, InputNumber, Segmented, Select, Slider, Steps, Switch, message } from 'antd'
 import { ArrowLeft, ArrowRight, Check, Play, Save } from 'lucide-react'
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate, useOutletContext } from 'react-router-dom'
 import { scenarios } from '../data'
+import type { PrototypeContext } from '../prototypeScenes'
 
 const actors = [
   ['发电企业', '海上风电、常规机组及分布式电源'], ['电网企业', '输配电运营与系统调度主体'],
@@ -12,14 +13,17 @@ const actors = [
 
 export function NewSimulationPage() {
   const navigate = useNavigate()
+  const location = useLocation()
+  const { customScenes } = useOutletContext<PrototypeContext>()
+  const allScenes = [...scenarios, ...customScenes]
   const [step, setStep] = useState(0)
-  const [scene, setScene] = useState(scenarios[0].id)
+  const [scene, setScene] = useState((location.state as { sceneId?: string } | null)?.sceneId ?? scenarios[0].id)
+  const [taskName, setTaskName] = useState('海上风电多主体协同策略仿真')
   const [selectedActors, setSelectedActors] = useState(actors.map((item) => item[0]))
-  const [saved, setSaved] = useState(false)
   const [messageApi, contextHolder] = message.useMessage()
 
   const finish = () => {
-    messageApi.success('任务已创建，正在进入运行监控')
+    if (customScenes.some((item) => item.id === scene)) { messageApi.warning('当前场景无法打开运行监控'); return }
     setTimeout(() => navigate('/running'), 450)
   }
 
@@ -37,14 +41,14 @@ export function NewSimulationPage() {
         <div className="section-title"><span>01</span><div><h2>选择仿真场景</h2><p>场景决定基础电网模型、数据集和可用参与主体。</p></div></div>
         <div className="scene-picker">
           {scenarios.map(({ id, name, location, description, icon: Icon }) => (
-            <button key={id} className={scene === id ? 'selected' : ''} onClick={() => setScene(id)}>
+            <button key={id} className={scene === id ? 'selected' : ''} onClick={() => { setScene(id); setTaskName(name + '协同策略仿真') }}>
               <span className="pick-icon"><Icon size={21} /></span><strong>{name}</strong><small>{location}</small><p>{description}</p>{scene === id && <Check className="selected-mark" size={18} />}
             </button>
           ))}
+          {customScenes.map(({ id, name, location, description }) => <button key={id} className={scene === id ? 'selected' : ''} onClick={() => { setScene(id); setTaskName(name + '仿真') }}><strong>{name}</strong><small>{location} · 自定义 CSV</small><p>{description}</p>{scene === id && <Check className="selected-mark" size={18} />}</button>)}
         </div>
         <div className="form-grid compact-form">
-          <label><span>任务名称</span><Input defaultValue="海上风电多主体协同策略仿真" /></label>
-          <label><span>基础数据版本</span><Select defaultValue="2026-Q3 典型运行数据" options={[{ value: '2026-Q3 典型运行数据' }, { value: '2026-Q2 历史校核数据' }]} /></label>
+          <label><span>任务名称</span><Input value={taskName} onChange={(event) => setTaskName(event.target.value)} /></label>
         </div>
       </section>}
 
@@ -57,7 +61,8 @@ export function NewSimulationPage() {
       </section>}
 
       {step === 2 && <section className="panel form-section">
-        <div className="section-title"><span>03</span><div><h2>设置政策与算法参数</h2><p>参数将作为 Go 服务下发给 C++ 仿真程序的任务输入。</p></div></div>
+        <div className="section-title"><span>03</span><div><h2>设置政策与算法参数</h2><p>配置政策组合、主体约束与求解参数。</p></div></div>
+        <Button onClick={() => navigate('/policy')}>五类政策工作台</Button>
         <div className="policy-grid">
           <label><div><strong>碳交易价格</strong><span>元 / tCO₂</span></div><Slider min={20} max={180} defaultValue={85} marks={{ 20: '20', 85: '85', 180: '180' }} /></label>
           <label><div><strong>绿证价格</strong><span>元 / 张</span></div><Slider min={0} max={120} defaultValue={48} marks={{ 0: '0', 48: '48', 120: '120' }} /></label>
@@ -73,15 +78,15 @@ export function NewSimulationPage() {
       </section>}
 
       {step === 3 && <section className="review-layout">
-        <article className="panel form-section"><div className="section-title"><span>04</span><div><h2>确认任务配置</h2><p>前端原型使用模拟数据，后续由 Go API 保存并启动任务。</p></div></div>
-          <dl className="review-list"><div><dt>任务场景</dt><dd>{scenarios.find((item) => item.id === scene)?.name}</dd></div><div><dt>参与主体</dt><dd>{selectedActors.join('、')}</dd></div><div><dt>求解方式</dt><dd>演化博弈 · 最大 100 轮</dd></div><div><dt>输出内容</dt><dd>主体收益、策略演化、系统效益、协同评估与报告</dd></div></dl>
+        <article className="panel form-section"><div className="section-title"><span>04</span><div><h2>确认任务配置</h2><p>核对场景、主体与政策参数。</p></div></div>
+          <dl className="review-list"><div><dt>任务名称</dt><dd>{taskName}</dd></div><div><dt>任务场景</dt><dd>{allScenes.find((item) => item.id === scene)?.name}</dd></div><div><dt>参与主体</dt><dd>{selectedActors.join('、')}</dd></div><div><dt>求解方式</dt><dd>演化博弈 · 最大 100 轮</dd></div><div><dt>输出内容</dt><dd>主体收益、策略演化、系统效益、协同评估与报告</dd></div></dl>
         </article>
-        <aside className="panel run-summary"><span>预计运行时间</span><strong>约 3 分 40 秒</strong><p>本地 C++ 仿真进程 · 预计内存 1.2 GB</p><Button type="primary" size="large" icon={<Play size={18} />} onClick={finish}>创建并运行</Button></aside>
+        <aside className="panel run-summary"><span>任务运行</span><strong>运行监控</strong><p>查看任务进度、主体策略与运行记录。</p><Button type="primary" size="large" icon={<Play size={18} />} onClick={finish}>查看运行监控</Button></aside>
       </section>}
 
       <div className="wizard-actions">
         <Button icon={<ArrowLeft size={16} />} disabled={step === 0} onClick={() => setStep((value) => value - 1)}>上一步</Button>
-        <div><Button icon={<Save size={16} />} onClick={() => { setSaved(true); messageApi.success('配置草稿已保存') }}>{saved ? '已保存' : '保存草稿'}</Button>{step < 3 && <Button type="primary" icon={<ArrowRight size={16} />} iconPlacement="end" onClick={() => setStep((value) => value + 1)}>下一步</Button>}</div>
+        <div><Button icon={<Save size={16} />} disabled>保存完整方案</Button>{step < 3 && <Button type="primary" icon={<ArrowRight size={16} />} iconPlacement="end" onClick={() => setStep((value) => value + 1)}>下一步</Button>}</div>
       </div>
     </div>
   )

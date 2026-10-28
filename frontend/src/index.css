@@ -1,18 +1,26 @@
 @import './styles/layout.css';
 @import './styles/forms.css';
 @import './styles/results.css';
+@import './styles/access.css';
+@import './styles/legacy.css';
+@import './styles/scene-workspace.css';
 
 :root {
+  --saas_dashboard-color-1: #6366f1;
+  --saas_dashboard-color-2: #818cf8;
+  --saas_dashboard-color-3: #e0e7ff;
+  --saas_dashboard-color-4: #f8fafc;
+  --saas_dashboard-color-5: #1e293b;
   font-family: Inter, "Microsoft YaHei", "PingFang SC", Arial, sans-serif;
-  color: #18212f;
-  background: #f2f5f7;
+  color: var(--saas_dashboard-color-5);
+  background: var(--saas_dashboard-color-4);
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
 }
 
 * { box-sizing: border-box; }
-body { margin: 0; min-width: 320px; min-height: 100vh; background: #f2f5f7; }
+body { margin: 0; min-width: 320px; min-height: 100vh; background: var(--saas_dashboard-color-4); }
 button, input, textarea, select { font: inherit; }
 h1, h2, h3, p { margin-top: 0; }
 #root { min-height: 100vh; }
