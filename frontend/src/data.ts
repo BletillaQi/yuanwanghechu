@@ -20,15 +20,24 @@ export const scenarios: Scenario[] = [
   { id: 'carbon', shortName: '电碳市场协同', name: '电碳市场协同', location: '江阴 / 厦门 / 湄洲岛', description: '电碳因子追踪及碳价电价传导分析', icon: Factory, accent: '#3d8b63' },
 ]
 
-export const timeLabels = ['00:00', '02:00', '04:00', '06:00', '08:00', '10:00', '12:00', '14:00', '16:00', '18:00', '20:00', '22:00']
-
 export const evaluationDimensions = ['安全性', '经济性', '低碳性', '公平性', '可执行性', '时效性', '可靠性', '市场效率']
 
+export const evaluationIndicators: Record<string, string> = {
+  安全性: 'N-1 通过率 / 黑启动成功率 / 灾害复电时间',
+  经济性: '供电成本 / 投资回收期 / 响应成本',
+  低碳性: '碳排放总量 / 碳强度 / 绿电占比 / 消纳率',
+  公平性: '收益分配差异 / 电价影响',
+  可执行性: '实施复杂度 / 监管成本',
+  时效性: '响应速率 / 调控延迟',
+  可靠性: '供电可靠率 / 备用裕度',
+  市场效率: '电价合理性 / 市场竞争度',
+}
+
 export const reportItems = [
-  { id: 'RPT-001', name: '长乐海上风电政策组合比选报告', scene: '海上风电大规模接入', status: '已生成', updated: '2026-10-26 16:42' },
-  { id: 'RPT-002', name: '湄洲岛能源自平衡政策建议报告', scene: '海岛能源自平衡', status: '待更新', updated: '2026-10-24 09:18' },
-  { id: 'RPT-003', name: '泰宁高渗透配电网治理报告', scene: '新能源高渗透率配电网', status: '已生成', updated: '2026-10-23 14:05' },
-  { id: 'RPT-004', name: '沿海区域极端天气应对报告', scene: '极端天气下区域电网应对', status: '待生成', updated: '--' },
-  { id: 'RPT-005', name: '厦门虚拟电厂激励政策报告', scene: '虚拟电厂', status: '已生成', updated: '2026-10-21 11:36' },
-  { id: 'RPT-006', name: '江阴电碳市场协同政策报告', scene: '电碳市场协同', status: '待生成', updated: '--' },
+  { id: 'RPT-001', name: '长乐海上风电政策组合比选报告', scene: '长乐海上风电送出区', status: '待生成', updated: '--' },
+  { id: 'RPT-002', name: '湄洲岛能源自平衡政策组合比选报告', scene: '湄洲岛', status: '待生成', updated: '--' },
+  { id: 'RPT-003', name: '台山岛能源自平衡政策组合比选报告', scene: '台山岛', status: '待生成', updated: '--' },
+  { id: 'RPT-004', name: '泰宁配网治理政策组合比选报告', scene: '泰宁配网示范区', status: '待生成', updated: '--' },
+  { id: 'RPT-005', name: '厦门虚拟电厂激励政策组合比选报告', scene: '厦门虚拟电厂聚合区', status: '待生成', updated: '--' },
+  { id: 'RPT-006', name: '电碳市场协同政策组合比选报告', scene: '江阴 / 厦门 / 湄洲岛', status: '待生成', updated: '--' },
 ]

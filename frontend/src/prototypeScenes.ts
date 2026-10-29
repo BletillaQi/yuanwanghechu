@@ -18,6 +18,7 @@ export interface PrototypeContext {
   setCustomScenes: Dispatch<SetStateAction<CustomScene[]>>
   activeSceneId: string
   setActiveSceneId: Dispatch<SetStateAction<string>>
+  openCreateScene: () => void
 }
 
 export function inspectCsv(text: string) {

@@ -1,14 +1,17 @@
-import { Button, Dropdown } from 'antd'
+import { Button, Dropdown, Form, Input, Modal, message } from 'antd'
 import { ChevronDown, FileSpreadsheet, FileText, LayoutDashboard, Plus, Settings2, UserRound, Waves } from 'lucide-react'
 import { useState } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { scenarios } from '../data'
-import type { CustomScene, PrototypeContext } from '../prototypeScenes'
+import { inspectCsv, type CustomScene, type PrototypeContext } from '../prototypeScenes'
+
+interface SceneForm { name: string; location: string; description: string }
+type CsvPreview = ReturnType<typeof inspectCsv> & { fileName: string }
 
 const utilityTitles: Record<string, string> = {
   '/new': '新建仿真任务', '/overview': '场景数据总览', '/running': '运行监控',
   '/evaluation': '方案评估', '/reports': '报告中心', '/users': '用户管理',
-  '/policy': '政策工作台', '/models': '模型总控',
+  '/models': '模型总控',
 }
 
 export function AppShell({ onExitDemo }: { onExitDemo: () => void }) {
@@ -16,12 +19,40 @@ export function AppShell({ onExitDemo }: { onExitDemo: () => void }) {
   const navigate = useNavigate()
   const [customScenes, setCustomScenes] = useState<CustomScene[]>([])
   const [activeSceneId, setActiveSceneId] = useState(scenarios[0].id)
+  const [createOpen, setCreateOpen] = useState(false)
+  const [csv, setCsv] = useState<CsvPreview | null>(null)
+  const [sceneForm] = Form.useForm<SceneForm>()
+  const [messageApi, contextHolder] = message.useMessage()
   const routeSceneId = location.pathname.match(/^\/scenes\/([^/]+)\//)?.[1]
   const sceneId = routeSceneId ?? activeSceneId
   const activeScene = [...scenarios, ...customScenes].find((item) => item.id === sceneId)
-  const context: PrototypeContext = { customScenes, setCustomScenes, activeSceneId: sceneId, setActiveSceneId }
+  const openCreateScene = () => { setCsv(null); sceneForm.resetFields(); setCreateOpen(true) }
+  const readCsv = async (file?: File) => {
+    setCsv(null)
+    if (!file) return
+    if (!file.name.toLowerCase().endsWith('.csv') || file.size > 5 * 1024 * 1024) {
+      messageApi.error('请选择不超过 5 MB 的 CSV 文件')
+      return
+    }
+    try { setCsv({ ...inspectCsv(await file.text()), fileName: file.name }) }
+    catch (error) { messageApi.error(error instanceof Error ? error.message : 'CSV 读取失败') }
+  }
+  const createScene = (values: SceneForm) => {
+    if (!csv) { messageApi.error('请先导入有效的 CSV 文件'); return }
+    if ([...scenarios, ...customScenes].some((item) => item.name === values.name.trim())) {
+      messageApi.error('场景名称已存在'); return
+    }
+    const id = 'custom-' + crypto.randomUUID()
+    setCustomScenes((items) => [...items, { id, name: values.name.trim(), shortName: values.name.trim(), location: values.location.trim(), description: values.description.trim(), ...csv }])
+    setActiveSceneId(id)
+    setCreateOpen(false)
+    messageApi.success('场景已创建')
+    navigate('/scenes/' + id + '/evaluation')
+  }
+  const context: PrototypeContext = { customScenes, setCustomScenes, activeSceneId: sceneId, setActiveSceneId, openCreateScene }
   return (
     <div className="app-shell scene-shell">
+      {contextHolder}
       <aside className="sidebar scene-sidebar">
         <nav className="scene-navigation" aria-label="场景导航">
           <div className="scene-nav-label"><LayoutDashboard size={15} />场景导航</div>
@@ -29,7 +60,7 @@ export function AppShell({ onExitDemo }: { onExitDemo: () => void }) {
             const Icon = 'icon' in scene ? scene.icon : FileSpreadsheet
             return <NavLink key={scene.id} to={'/scenes/' + scene.id + '/evaluation'} onClick={() => setActiveSceneId(scene.id)} className={routeSceneId === scene.id ? 'active' : ''}><Icon size={18} /><span>{scene.shortName}</span></NavLink>
           })}
-          <Button className="create-scene-link" type="dashed" icon={<Plus size={16} />} onClick={() => navigate('/overview', { state: { openCreate: true } })}>自定义场景</Button>
+          <Button className="create-scene-link" type="dashed" icon={<Plus size={16} />} onClick={openCreateScene}>自定义场景</Button>
         </nav>
         <div className="scene-sidebar-foot"><Button icon={<LayoutDashboard size={16} />} onClick={() => navigate('/overview')}>场景数据总览</Button></div>
       </aside>
@@ -54,6 +85,15 @@ export function AppShell({ onExitDemo }: { onExitDemo: () => void }) {
           <Outlet context={context} />
         </main>
       </div>
+      <Modal title="创建自定义场景" open={createOpen} onCancel={() => setCreateOpen(false)} onOk={() => sceneForm.submit()} okText="创建场景" destroyOnHidden>
+        <Form form={sceneForm} layout="vertical" onFinish={createScene} requiredMark={false}>
+          <Form.Item name="name" label="场景名称" rules={[{ required: true, whitespace: true, message: '请输入场景名称' }]}><Input maxLength={40} /></Form.Item>
+          <Form.Item name="location" label="区域" rules={[{ required: true, whitespace: true, message: '请输入区域' }]}><Input maxLength={40} /></Form.Item>
+          <Form.Item name="description" label="场景描述" rules={[{ required: true, whitespace: true, message: '请输入描述' }]}><Input maxLength={100} /></Form.Item>
+          <label className="csv-input">CSV 数据文件<input type="file" accept=".csv,text/csv" onChange={(event) => void readCsv(event.target.files?.[0])} /></label>
+          {csv && <div className="csv-preview"><strong>{csv.fileName} · {csv.rowCount} 行</strong><span>字段：{csv.columns.join('、')}</span><span>预览：{csv.preview[0]?.join(' / ')}</span></div>}
+        </Form>
+      </Modal>
     </div>
   )
 }

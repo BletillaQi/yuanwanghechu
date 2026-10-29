@@ -32,6 +32,16 @@
 .csv-input { display: grid; gap: 8px; margin: 16px 0; font-size: 13px; font-weight: 600; }.csv-input input { width: 100%; font-size: 12px; }
 .csv-preview { display: grid; gap: 4px; margin: 12px 0; padding: 12px; border: 1px solid var(--saas_dashboard-color-3); border-radius: 6px; background: #f8fafb; font-size: 12px; overflow-wrap: anywhere; }.csv-preview span { color: #687586; }
 .scene-details { margin-top: 24px; }.scene-data-list { display: grid; margin-top: 20px; }.scene-data-list > div { display: flex; justify-content: space-between; gap: 12px; padding: 14px 0; border-bottom: 1px solid #e7ecef; font-size: 13px; }.scene-data-list span { color: #7b8796; }
+.setup-note { margin: 16px 0 0; color: #687586; font-size: 12px; line-height: 1.6; }
+.setup-preset { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; font-size: 12px; font-weight: 700; }
+.setup-preset .ant-select { min-width: 180px; }
+.setup-tools { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; width: 100%; }
+.setup-tool { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-width: 0; padding: 12px; border: 1px solid var(--saas_dashboard-color-3); border-radius: 6px; background: #fff; }
+.setup-tool .ant-checkbox-wrapper { min-width: 0; }.setup-tool small { display: block; color: #7b8796; font-size: 11px; }
+.setup-tool .ant-input-number-group-wrapper { width: 145px; flex: none; }
+.form-page .actor-option { grid-template-columns: minmax(0, 1fr) 160px; min-height: 58px; }
+.form-page .actor-option .ant-checkbox-wrapper { min-width: 0; overflow-wrap: anywhere; }
+.form-page .actor-option .ant-select { width: 100%; }
 
 @media (max-width: 900px) { .scene-picker { grid-template-columns: repeat(2,1fr); }.actor-picker { grid-template-columns: 1fr; }.review-layout { grid-template-columns: 1fr; }.run-summary { width: 100%; } }
-@media (max-width: 620px) { .wizard-head { overflow-x: auto; }.wizard-head .ant-steps { min-width: 620px; }.scene-picker, .policy-grid, .form-grid { grid-template-columns: 1fr; }.actor-option { grid-template-columns: auto 1fr; }.actor-option .ant-select { grid-column: 2; width: 100%; }.form-section { padding: 18px 15px; }.wizard-actions { align-items: stretch; }.wizard-actions > div { flex-direction: column-reverse; }.review-list > div { grid-template-columns: 1fr; gap: 4px; } }
+@media (max-width: 620px) { .wizard-head { overflow-x: auto; }.wizard-head .ant-steps { min-width: 620px; }.scene-picker, .policy-grid, .form-grid, .setup-tools { grid-template-columns: 1fr; }.form-page .actor-option { grid-template-columns: 1fr; }.form-section { padding: 18px 15px; }.wizard-actions { align-items: stretch; }.wizard-actions > div { flex-direction: column-reverse; }.review-list > div { grid-template-columns: 1fr; gap: 4px; }.setup-tool { flex-wrap: wrap; }.setup-tool .ant-input-number-group-wrapper { width: 100%; } }

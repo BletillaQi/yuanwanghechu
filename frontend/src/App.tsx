@@ -2,13 +2,12 @@ import { Navigate, Route, Routes } from 'react-router-dom'
 import { useState } from 'react'
 import { AppShell } from './components/AppShell'
 import { DashboardPage } from './pages/DashboardPage'
-import { EvaluationPage } from './pages/EvaluationPage'
+import { EvaluationResultsPage } from './pages/EvaluationResultsPage'
 import { LoginPage } from './pages/LoginPage'
 import { ModelControlPage } from './pages/ModelControlPage'
-import { NewSimulationPage } from './pages/NewSimulationPage'
-import { PolicyWorkbenchPage } from './pages/PolicyWorkbenchPage'
-import { ReportsPage } from './pages/ReportsPage'
-import { SimulationPage } from './pages/SimulationPage'
+import { SimulationSetupPage } from './pages/SimulationSetupPage'
+import { ReportCenterPage } from './pages/ReportCenterPage'
+import { RunMonitorPage } from './pages/RunMonitorPage'
 import { UserManagementPage } from './pages/UserManagementPage'
 import { SceneWorkspacePage } from './pages/SceneWorkspacePage'
 
@@ -22,12 +21,12 @@ function App() {
         <Route index element={<Navigate to="/scenes/offshore/evaluation" replace />} />
         <Route path="scenes/:sceneId/:section" element={<SceneWorkspacePage />} />
         <Route path="overview" element={<DashboardPage />} />
-        <Route path="new" element={<NewSimulationPage />} />
-        <Route path="running" element={<SimulationPage />} />
-        <Route path="evaluation" element={<EvaluationPage />} />
-        <Route path="reports" element={<ReportsPage />} />
+        <Route path="new" element={<SimulationSetupPage />} />
+        <Route path="running" element={<RunMonitorPage />} />
+        <Route path="evaluation" element={<EvaluationResultsPage />} />
+        <Route path="reports" element={<ReportCenterPage />} />
         <Route path="users" element={<UserManagementPage />} />
-        <Route path="policy" element={<PolicyWorkbenchPage />} />
+        <Route path="policy" element={<Navigate to="/new" replace />} />
         <Route path="models" element={<ModelControlPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
