@@ -4,6 +4,7 @@ import ReactECharts from 'echarts-for-react'
 import { ArrowRight, ChartNoAxesCombined, ClipboardList, FileSpreadsheet, FileText, History, MapPin, Plus, SlidersHorizontal } from 'lucide-react'
 import { useState } from 'react'
 import { NavLink, Navigate, useNavigate, useOutletContext, useParams } from 'react-router-dom'
+import { ScenarioOverviewStrip } from '../components/ScenarioOverviewStrip'
 import { evaluationDimensions, scenarios } from '../data'
 import { scenarioDashboardData, type DashboardTask } from '../dashboardData'
 import type { PrototypeContext } from '../prototypeScenes'
@@ -50,12 +51,11 @@ export function SceneWorkspacePage() {
       <div className="scene-intro-actions"><Button icon={<Plus size={16} />} onClick={() => navigate('/new', { state: { sceneId: scene.id } })}>新建仿真</Button><Button icon={<ChartNoAxesCombined size={16} />} onClick={() => navigate('/evaluation')}>方案比选</Button><Button icon={<FileText size={16} />} onClick={() => navigate('/reports', { state: { sceneId: scene.id } })}>报告</Button></div>
     </div>
 
+    <ScenarioOverviewStrip dashboard={dashboard} rowCount={'rowCount' in scene ? scene.rowCount : undefined} />
+
     <nav className="scene-tabs" aria-label="场景功能">
       {sections.map(({ id, label, icon: TabIcon }) => <NavLink key={id} to={'/scenes/' + scene.id + '/' + id} className={section === id ? 'active' : ''}><TabIcon size={17} /><span>{label}</span></NavLink>)}
     </nav>
-
-    {dashboard && <div className="scene-kpis">{dashboard.metrics.map((metric) => <div key={metric.label}><span>{metric.label}</span><strong>{metric.value}<small>{metric.suffix}</small></strong></div>)}</div>}
-    {!dashboard && <div className="scene-kpis"><div><span>导入文件</span><strong>{'fileName' in scene ? scene.fileName : '--'}</strong></div><div><span>数据行数</span><strong>{'rowCount' in scene ? scene.rowCount : '--'}</strong></div><div><span>指标与任务</span><strong>--</strong></div></div>}
 
     {section === 'evaluation' && <div className="scene-section">
       <div className="scene-section-heading"><div><span>协同治理评估</span><h2>效能评估</h2></div><span className="scene-section-meta">八维指标体系</span></div>

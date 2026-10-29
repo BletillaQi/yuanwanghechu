@@ -5,6 +5,7 @@ import { CirclePlay, FileSpreadsheet, MapPin, Plus } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useNavigate, useOutletContext } from 'react-router-dom'
 import { MetricTile } from '../components/MetricTile'
+import { ScenarioOverviewStrip } from '../components/ScenarioOverviewStrip'
 import { scenarios } from '../data'
 import { scenarioDashboardData, type DashboardTask } from '../dashboardData'
 import type { PrototypeContext } from '../prototypeScenes'
@@ -53,6 +54,7 @@ export function DashboardPage() {
         <div><div className="eyebrow"><MapPin size={14} /> {active.location}</div><h2>{active.name}</h2><p>{active.description}</p></div>
         <div className="action-row"><Button onClick={() => setDetailsOpen(true)}>基础配置</Button><Button icon={<Plus size={16} />} onClick={openCreateScene}>自定义场景</Button><Button type="primary" icon={<CirclePlay size={17} />} onClick={() => navigate('/running')}>运行监控</Button></div>
       </section>
+      <ScenarioOverviewStrip dashboard={dashboard} rowCount={'rowCount' in active ? active.rowCount : undefined} />
       {dashboard ? <>
       <section className="metric-grid">
         {dashboard.metrics.map((metric) => <MetricTile key={metric.label} {...metric} />)}
