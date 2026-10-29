@@ -22,14 +22,6 @@
 .panel-heading { min-height: 42px; display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; margin-bottom: 10px; }
 .panel-heading span { color: #7e8b99; font-size: 11px; }
 .panel-heading h3 { margin: 3px 0 0; font-size: 16px; }
-.scenario-strip { display: flex; overflow-x: auto; border: 1px solid var(--saas_dashboard-color-3); border-radius: 7px; background: #fff; }
-.scenario-strip button { position: relative; height: 58px; min-width: 145px; flex: 1 0 145px; display: flex; align-items: center; justify-content: center; gap: 8px; border: 0; border-right: 1px solid #e6ebee; background: #fff; color: #566273; cursor: pointer; }
-.scenario-strip button:last-child { border-right: 0; }
-.scenario-strip button:hover { color: var(--saas_dashboard-color-1); background: var(--saas_dashboard-color-4); }
-.scenario-strip button.active { color: var(--saas_dashboard-color-1); background: var(--saas_dashboard-color-3); box-shadow: inset 0 -3px var(--saas_dashboard-color-1); font-weight: 700; }
-.context-row { min-height: 96px; display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; }
-.context-row h2 { margin: 5px 0 5px; font-size: 24px; }
-.context-row p { margin: 0; color: #687586; font-size: 13px; }
 .eyebrow { display: flex; align-items: center; gap: 6px; color: var(--saas_dashboard-color-1); font-size: 12px; font-weight: 700; }
 .metric-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
 .metric-tile { position: relative; min-height: 130px; padding: 17px 18px 14px; border: 1px solid var(--saas_dashboard-color-3); border-top: 3px solid var(--saas_dashboard-color-2); border-radius: 7px; background: #fff; }
@@ -47,7 +39,6 @@
   .app-shell { grid-template-columns: 76px minmax(0,1fr); }
   .brand-block { justify-content: center; padding-left: 0; padding-right: 0; }.brand-block > div:last-child, .side-nav span { display: none; }
   .side-nav a { justify-content: center; padding: 0; }
-  .scenario-strip button { flex: 1 0 165px; }
   .metric-grid { grid-template-columns: repeat(2, 1fr); }.dashboard-grid { grid-template-columns: 1fr; }
 }
 
@@ -57,8 +48,8 @@
   .brand-block { display: none; }.side-nav { height: 100%; grid-template-columns: repeat(6, 1fr); gap: 2px; margin: 0; }
   .side-nav a { flex-direction: column; gap: 2px; min-height: 0; font-size: 10px; }.side-nav a span { display: block; }
   .topbar { height: auto; min-height: 68px; padding: 10px 14px; }.account-button span { display: none; }
-  .content-area { padding: 14px; }.scenario-strip button { flex: 0 0 145px; }
-  .context-row { align-items: flex-start; flex-direction: column; }.context-row h2 { font-size: 20px; }.action-row { flex-wrap: wrap; }
+  .content-area { padding: 14px; }
+  .action-row { flex-wrap: wrap; }
   .metric-grid { grid-template-columns: 1fr 1fr; gap: 10px; }.metric-tile { min-height: 118px; }.metric-tile > strong { font-size: 22px; }
   .panel { padding: 15px; }.dashboard-grid { gap: 14px; }
 }

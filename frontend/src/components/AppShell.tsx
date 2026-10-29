@@ -9,7 +9,7 @@ interface SceneForm { name: string; location: string; description: string }
 type CsvPreview = ReturnType<typeof inspectCsv> & { fileName: string }
 
 const utilityTitles: Record<string, string> = {
-  '/new': '新建仿真任务', '/overview': '场景数据总览', '/running': '运行监控',
+  '/new': '新建仿真任务', '/running': '运行监控',
   '/evaluation': '方案评估', '/reports': '报告中心', '/users': '用户管理',
   '/models': '模型总控',
 }
@@ -47,7 +47,7 @@ export function AppShell({ onExitDemo }: { onExitDemo: () => void }) {
     setActiveSceneId(id)
     setCreateOpen(false)
     messageApi.success('场景已创建')
-    navigate('/scenes/' + id + '/evaluation')
+    navigate('/scenes/' + id + '/data')
   }
   const context: PrototypeContext = { customScenes, setCustomScenes, activeSceneId: sceneId, setActiveSceneId, openCreateScene }
   return (
@@ -58,15 +58,14 @@ export function AppShell({ onExitDemo }: { onExitDemo: () => void }) {
           <div className="scene-nav-label"><LayoutDashboard size={15} />场景导航</div>
           {[...scenarios, ...customScenes].map((scene) => {
             const Icon = 'icon' in scene ? scene.icon : FileSpreadsheet
-            return <NavLink key={scene.id} to={'/scenes/' + scene.id + '/evaluation'} onClick={() => setActiveSceneId(scene.id)} className={routeSceneId === scene.id ? 'active' : ''}><Icon size={18} /><span>{scene.shortName}</span></NavLink>
+            return <NavLink key={scene.id} to={'/scenes/' + scene.id + '/data'} onClick={() => setActiveSceneId(scene.id)} className={routeSceneId === scene.id ? 'active' : ''}><Icon size={18} /><span>{scene.shortName}</span></NavLink>
           })}
           <Button className="create-scene-link" type="dashed" icon={<Plus size={16} />} onClick={openCreateScene}>自定义场景</Button>
         </nav>
-        <div className="scene-sidebar-foot"><Button icon={<LayoutDashboard size={16} />} onClick={() => navigate('/overview')}>场景数据总览</Button></div>
       </aside>
       <div className="main-shell">
         <header className="topbar scene-topbar">
-          <NavLink to={'/scenes/' + sceneId + '/evaluation'} className="topbar-brand"><span className="brand-mark"><Waves size={21} /></span><span><strong>源网荷储协同仿真</strong><small>任务 4</small></span></NavLink>
+          <NavLink to={'/scenes/' + sceneId + '/data'} className="topbar-brand"><span className="brand-mark"><Waves size={21} /></span><span><strong>源网荷储协同仿真</strong><small>任务 4</small></span></NavLink>
           <div className="topbar-actions">
             <span className="topbar-user"><span className="topbar-user-dot" />访客</span>
             <Dropdown menu={{ items: [
@@ -81,7 +80,7 @@ export function AppShell({ onExitDemo }: { onExitDemo: () => void }) {
           </div>
         </header>
         <main className="content-area scene-content">
-          {!routeSceneId && <div className="utility-heading"><div><span>当前场景 · {activeScene?.shortName ?? '场景'}</span><h1>{utilityTitles[location.pathname] ?? '场景工作台'}</h1></div><Button onClick={() => navigate('/scenes/' + sceneId + '/evaluation')}>返回场景</Button></div>}
+          {!routeSceneId && <div className="utility-heading"><div><span>当前场景 · {activeScene?.shortName ?? '场景'}</span><h1>{utilityTitles[location.pathname] ?? '场景工作台'}</h1></div><Button onClick={() => navigate('/scenes/' + sceneId + '/data')}>返回场景</Button></div>}
           <Outlet context={context} />
         </main>
       </div>

@@ -1,16 +1,18 @@
 import { Button, Checkbox, Empty, Progress, Select, Table, Tag } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
 import ReactECharts from 'echarts-for-react'
-import { ArrowRight, ChartNoAxesCombined, ClipboardList, FileSpreadsheet, FileText, History, MapPin, Plus, SlidersHorizontal } from 'lucide-react'
+import { ArrowRight, ChartNoAxesCombined, ClipboardList, FileSpreadsheet, FileText, History, LayoutDashboard, MapPin, Plus, SlidersHorizontal } from 'lucide-react'
 import { useState } from 'react'
 import { NavLink, Navigate, useNavigate, useOutletContext, useParams } from 'react-router-dom'
 import { ScenarioOverviewStrip } from '../components/ScenarioOverviewStrip'
+import { RunningDataOverview } from './RunningDataOverview'
 import { evaluationDimensions, scenarios } from '../data'
 import { scenarioDashboardData, type DashboardTask } from '../dashboardData'
 import type { PrototypeContext } from '../prototypeScenes'
 import { sceneProfiles } from '../sceneProfiles'
 
 const sections = [
+  { id: 'data', label: '运行数据总览', icon: LayoutDashboard },
   { id: 'evaluation', label: '效能评估', icon: ChartNoAxesCombined },
   { id: 'policy', label: '政策与博弈', icon: SlidersHorizontal },
   { id: 'comparison', label: '效能与对比', icon: ClipboardList },
@@ -32,7 +34,7 @@ export function SceneWorkspacePage() {
   const [selectedPolicies, setSelectedPolicies] = useState<Record<string, string[]>>({})
   const [selectedModes, setSelectedModes] = useState<Record<string, string>>({})
   const scene = [...scenarios, ...customScenes].find((item) => item.id === sceneId)
-  if (!scene || !sections.some((item) => item.id === section)) return <Navigate to="/scenes/offshore/evaluation" replace />
+  if (!scene || !sections.some((item) => item.id === section)) return <Navigate to="/scenes/offshore/data" replace />
 
   const dashboard = scenarioDashboardData[scene.id]
   const profile = sceneProfiles[scene.id]
@@ -56,6 +58,8 @@ export function SceneWorkspacePage() {
     <nav className="scene-tabs" aria-label="场景功能">
       {sections.map(({ id, label, icon: TabIcon }) => <NavLink key={id} to={'/scenes/' + scene.id + '/' + id} className={section === id ? 'active' : ''}><TabIcon size={17} /><span>{label}</span></NavLink>)}
     </nav>
+
+    {section === 'data' && <RunningDataOverview sceneId={scene.id} />}
 
     {section === 'evaluation' && <div className="scene-section">
       <div className="scene-section-heading"><div><span>协同治理评估</span><h2>效能评估</h2></div><span className="scene-section-meta">八维指标体系</span></div>

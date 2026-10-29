@@ -1,7 +1,6 @@
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { useState } from 'react'
 import { AppShell } from './components/AppShell'
-import { DashboardPage } from './pages/DashboardPage'
 import { EvaluationResultsPage } from './pages/EvaluationResultsPage'
 import { LoginPage } from './pages/LoginPage'
 import { ModelControlPage } from './pages/ModelControlPage'
@@ -18,9 +17,8 @@ function App() {
     <Routes>
       <Route path="login" element={<LoginPage onEnterDemo={() => setDemoSession(true)} />} />
       <Route element={demoSession ? <AppShell onExitDemo={() => setDemoSession(false)} /> : <Navigate to="/login" replace />}>
-        <Route index element={<Navigate to="/scenes/offshore/evaluation" replace />} />
+        <Route index element={<Navigate to="/scenes/offshore/data" replace />} />
         <Route path="scenes/:sceneId/:section" element={<SceneWorkspacePage />} />
-        <Route path="overview" element={<DashboardPage />} />
         <Route path="new" element={<SimulationSetupPage />} />
         <Route path="running" element={<RunMonitorPage />} />
         <Route path="evaluation" element={<EvaluationResultsPage />} />

@@ -140,3 +140,7 @@
 设计变量定义在 `frontend/src/index.css`：`#6366f1` 为主交互、`#818cf8` 为辅助强调、`#e0e7ff` 为选中背景、`#f8fafc` 为底色、`#1e293b` 为正文。登录页、Ant Design 主色、场景页及辅助页面的主要强调色已同步；成功、警告、错误等状态仍有独立语义色。静态场景指标/任务不代表仿真结果，评价得分与方案对比仍为空值。
 
 验证：ESLint、TypeScript、Vite 构建、`git diff --check` 通过；浏览器中海岛场景显示专属主体与政策项，任务与报告匹配；390px 下无页面级横向溢出。截图：`docs/screenshots/frontend-scene-palette-desktop.png`、`frontend-scene-palette-mobile.png`、`frontend-login-palette.png`。
+
+## 13. 场景内运行数据总览（2026-10-29）
+
+当前以“运行数据总览”作为每个场景的首个及默认选项卡，进入场景、创建自定义场景和返回场景都落在 `/scenes/:sceneId/data`。独立的“场景数据总览”入口和 `/overview` 路由已移除；原静态指标、趋势、构成和源网荷储配置摘要仅在当前场景内展示。近期任务仍在“过程追溯”选项卡中。第 12 节关于 `/overview` 的描述是当时的历史状态，不再代表当前界面。

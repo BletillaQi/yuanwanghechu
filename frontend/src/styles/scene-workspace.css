@@ -10,8 +10,6 @@
 .scene-navigation a.active svg { color: var(--saas_dashboard-color-1); }
 .scene-navigation a span { overflow-wrap: anywhere; }
 .scene-navigation .create-scene-link { width: 100%; min-height: 41px; margin-top: 13px; border-color: var(--saas_dashboard-color-3); color: var(--saas_dashboard-color-1); font-size: 13px; }
-.scene-sidebar-foot { margin-top: auto; padding-top: 12px; border-top: 1px solid var(--saas_dashboard-color-3); }
-.scene-sidebar-foot .ant-btn { width: 100%; justify-content: flex-start; border: 0; background: transparent; color: #607c7d; }
 .scene-topbar { position: fixed; top: 0; left: 0; right: 0; height: 76px; z-index: 30; padding: 0 28px; box-shadow: 0 1px 5px #1e293b0c; }
 .topbar-brand { display: flex; align-items: center; gap: 12px; color: var(--saas_dashboard-color-5); text-decoration: none; }
 .scene-topbar .brand-mark { width: 40px; height: 40px; border: 0; background: var(--saas_dashboard-color-1); color: #fff; }
@@ -40,7 +38,6 @@
 .scene-kpis span { color: #71849a; font-size: 12px; }
 .scene-kpis strong { color: var(--saas_dashboard-color-5); font-size: 17px; overflow-wrap: anywhere; text-align: right; }
 .scene-kpis small { margin-left: 3px; color: #627b93; font-size: 11px; font-weight: 500; }
-.page-stack > .scene-kpis { margin: 0; }
 .scene-section { display: grid; gap: 17px; }
 .scene-section-heading { display: flex; align-items: end; justify-content: space-between; gap: 15px; }
 .scene-section-heading span { color: #70849b; font-size: 11px; }
@@ -102,7 +99,7 @@
   .topbar-brand strong { font-size: 14px; }.topbar-brand small { display: none; }.topbar-user { display: none; }
   .scene-sidebar { position: sticky; top: 65px; width: 100%; height: auto; padding: 8px 12px; border-right: 0; border-bottom: 1px solid var(--saas_dashboard-color-3); }
   .scene-navigation { display: flex; gap: 7px; overflow-x: auto; }
-  .scene-nav-label, .scene-sidebar-foot { display: none; }
+  .scene-nav-label { display: none; }
   .scene-navigation a { min-height: 38px; flex: none; gap: 6px; padding: 6px 10px; font-size: 11px; white-space: nowrap; }
   .scene-navigation a svg { width: 15px; }
   .scene-navigation .create-scene-link { width: auto; min-height: 38px; margin: 0; flex: none; font-size: 11px; }
