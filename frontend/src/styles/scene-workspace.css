@@ -3,12 +3,23 @@
 .scene-sidebar { top: 0; height: 100vh; padding: 99px 12px 20px; background: var(--saas_dashboard-color-4); border-right: 1px solid var(--saas_dashboard-color-3); color: #52666b; }
 .scene-navigation { display: grid; gap: 5px; min-height: 0; overflow-y: auto; }
 .scene-nav-label { display: flex; align-items: center; gap: 9px; padding: 0 10px 15px; color: #73898b; font-size: 12px; font-weight: 700; }
-.scene-navigation a { display: flex; align-items: center; gap: 11px; min-height: 54px; padding: 8px 10px; border: 1px solid transparent; border-radius: 7px; color: #506669; text-decoration: none; font-size: 13px; font-weight: 600; }
+.scene-nav-item { border: 1px solid transparent; border-radius: 7px; }
+.scene-nav-item:hover, .scene-nav-item.active { border-color: var(--saas_dashboard-color-3); background: var(--saas_dashboard-color-3); }
+.scene-nav-item.active { box-shadow: 0 2px 7px #1e293b10; }
+.scene-navigation a { display: flex; align-items: center; gap: 11px; min-height: 36px; padding: 8px 10px 2px; color: #506669; text-decoration: none; font-size: 13px; font-weight: 600; }
 .scene-navigation a svg { flex: none; color: #688786; }
-.scene-navigation a:hover { background: var(--saas_dashboard-color-3); color: var(--saas_dashboard-color-5); }
-.scene-navigation a.active { border-color: var(--saas_dashboard-color-3); background: var(--saas_dashboard-color-3); color: var(--saas_dashboard-color-1); box-shadow: 0 2px 7px #1e293b10; }
+.scene-navigation a:hover { color: var(--saas_dashboard-color-5); }
+.scene-navigation .scene-nav-item.active a { color: var(--saas_dashboard-color-1); }
 .scene-navigation a.active svg { color: var(--saas_dashboard-color-1); }
 .scene-navigation a span { overflow-wrap: anywhere; }
+.scene-status-control.ant-btn { display: inline-flex; align-items: center; gap: 5px; width: auto; height: 24px; padding: 0 6px; color: #64748b; font-size: 11px; line-height: 1; }
+.scene-status-control.ant-btn:hover { color: #334155; background: #e9eef5; }
+.scene-status-control.manual { font-weight: 700; }
+.scene-status-source { color: #8492a5; font-size: 10px; font-weight: 400; }
+.scene-status-dot { width: 7px; height: 7px; flex: none; border-radius: 50%; background: #94a3b8; }
+.scene-status-control[data-status="分析中"] .scene-status-dot { background: #d68b22; }
+.scene-status-control[data-status="已完成"] .scene-status-dot { background: #16805e; }
+.scene-nav-item > .scene-status-control { margin: 0 0 6px 36px; }
 .scene-navigation .create-scene-link { width: 100%; min-height: 41px; margin-top: 13px; border-color: var(--saas_dashboard-color-3); color: var(--saas_dashboard-color-1); font-size: 13px; }
 .scene-topbar { position: fixed; top: 0; left: 0; right: 0; height: 76px; z-index: 30; padding: 0 28px; box-shadow: 0 1px 5px #1e293b0c; }
 .topbar-brand { display: flex; align-items: center; gap: 12px; color: var(--saas_dashboard-color-5); text-decoration: none; }
@@ -100,7 +111,9 @@
   .scene-sidebar { position: sticky; top: 65px; width: 100%; height: auto; padding: 8px 12px; border-right: 0; border-bottom: 1px solid var(--saas_dashboard-color-3); }
   .scene-navigation { display: flex; gap: 7px; overflow-x: auto; }
   .scene-nav-label { display: none; }
-  .scene-navigation a { min-height: 38px; flex: none; gap: 6px; padding: 6px 10px; font-size: 11px; white-space: nowrap; }
+  .scene-nav-item { flex: none; }
+  .scene-navigation a { min-height: 30px; gap: 6px; padding: 6px 10px 0; font-size: 11px; white-space: nowrap; }
+  .scene-nav-item > .scene-status-control { margin-left: 27px; }
   .scene-navigation a svg { width: 15px; }
   .scene-navigation .create-scene-link { width: auto; min-height: 38px; margin: 0; flex: none; font-size: 11px; }
   .scene-content { padding: 15px 14px 30px; }

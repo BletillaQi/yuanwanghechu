@@ -1,4 +1,5 @@
 import type { Dispatch, SetStateAction } from 'react'
+import type { SceneStatus, SceneStatusOverrides } from './sceneStatus'
 
 export interface CustomScene {
   id: string
@@ -19,6 +20,8 @@ export interface PrototypeContext {
   activeSceneId: string
   setActiveSceneId: Dispatch<SetStateAction<string>>
   openCreateScene: () => void
+  sceneStatusOverrides: SceneStatusOverrides
+  setSceneStatusOverride: (sceneId: string, status: SceneStatus | null) => void
 }
 
 export function inspectCsv(text: string) {

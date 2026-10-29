@@ -1,9 +1,11 @@
 import { Button, Dropdown, Form, Input, Modal, message } from 'antd'
 import { ChevronDown, FileSpreadsheet, FileText, LayoutDashboard, Plus, Settings2, UserRound, Waves } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
+import { SceneStatusControl } from './SceneStatusControl'
 import { scenarios } from '../data'
 import { inspectCsv, type CustomScene, type PrototypeContext } from '../prototypeScenes'
+import { readSceneStatusOverrides, saveSceneStatusOverrides, type SceneStatus } from '../sceneStatus'
 
 interface SceneForm { name: string; location: string; description: string }
 type CsvPreview = ReturnType<typeof inspectCsv> & { fileName: string }
@@ -19,6 +21,7 @@ export function AppShell({ onExitDemo }: { onExitDemo: () => void }) {
   const navigate = useNavigate()
   const [customScenes, setCustomScenes] = useState<CustomScene[]>([])
   const [activeSceneId, setActiveSceneId] = useState(scenarios[0].id)
+  const [sceneStatusOverrides, setSceneStatusOverrides] = useState(readSceneStatusOverrides)
   const [createOpen, setCreateOpen] = useState(false)
   const [csv, setCsv] = useState<CsvPreview | null>(null)
   const [sceneForm] = Form.useForm<SceneForm>()
@@ -26,6 +29,15 @@ export function AppShell({ onExitDemo }: { onExitDemo: () => void }) {
   const routeSceneId = location.pathname.match(/^\/scenes\/([^/]+)\//)?.[1]
   const sceneId = routeSceneId ?? activeSceneId
   const activeScene = [...scenarios, ...customScenes].find((item) => item.id === sceneId)
+  useEffect(() => saveSceneStatusOverrides(sceneStatusOverrides), [sceneStatusOverrides])
+  const setSceneStatusOverride = (id: string, status: SceneStatus | null) => {
+    setSceneStatusOverrides((current) => {
+      const next = { ...current }
+      if (status) next[id] = status
+      else delete next[id]
+      return next
+    })
+  }
   const openCreateScene = () => { setCsv(null); sceneForm.resetFields(); setCreateOpen(true) }
   const readCsv = async (file?: File) => {
     setCsv(null)
@@ -49,7 +61,7 @@ export function AppShell({ onExitDemo }: { onExitDemo: () => void }) {
     messageApi.success('场景已创建')
     navigate('/scenes/' + id + '/data')
   }
-  const context: PrototypeContext = { customScenes, setCustomScenes, activeSceneId: sceneId, setActiveSceneId, openCreateScene }
+  const context: PrototypeContext = { customScenes, setCustomScenes, activeSceneId: sceneId, setActiveSceneId, openCreateScene, sceneStatusOverrides, setSceneStatusOverride }
   return (
     <div className="app-shell scene-shell">
       {contextHolder}
@@ -58,7 +70,10 @@ export function AppShell({ onExitDemo }: { onExitDemo: () => void }) {
           <div className="scene-nav-label"><LayoutDashboard size={15} />场景导航</div>
           {[...scenarios, ...customScenes].map((scene) => {
             const Icon = 'icon' in scene ? scene.icon : FileSpreadsheet
-            return <NavLink key={scene.id} to={'/scenes/' + scene.id + '/data'} onClick={() => setActiveSceneId(scene.id)} className={routeSceneId === scene.id ? 'active' : ''}><Icon size={18} /><span>{scene.shortName}</span></NavLink>
+            return <div key={scene.id} className={'scene-nav-item' + (routeSceneId === scene.id ? ' active' : '')}>
+              <NavLink to={'/scenes/' + scene.id + '/data'} onClick={() => setActiveSceneId(scene.id)}><Icon size={18} /><span>{scene.shortName}</span></NavLink>
+              <SceneStatusControl sceneId={scene.id} sceneName={scene.shortName} overrides={sceneStatusOverrides} onChange={setSceneStatusOverride} />
+            </div>
           })}
           <Button className="create-scene-link" type="dashed" icon={<Plus size={16} />} onClick={openCreateScene}>自定义场景</Button>
         </nav>

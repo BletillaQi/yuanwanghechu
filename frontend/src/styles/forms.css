@@ -6,8 +6,10 @@
 .section-title h2 { margin: 0 0 4px; font-size: 19px; }
 .section-title p { margin: 0; color: #778393; font-size: 12px; }
 .scene-picker { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
-.scene-picker button { position: relative; min-height: 154px; padding: 17px; text-align: left; border: 1px solid #dce3e8; border-radius: 7px; background: #fff; color: #283444; cursor: pointer; }
-.scene-picker button:hover, .scene-picker button.selected { border-color: var(--saas_dashboard-color-1); background: var(--saas_dashboard-color-4); box-shadow: 0 0 0 2px rgba(22,121,111,.08); }
+.scene-picker-card { position: relative; min-height: 154px; border: 1px solid #dce3e8; border-radius: 7px; background: #fff; }
+.scene-picker-card:hover, .scene-picker-card.selected { border-color: var(--saas_dashboard-color-1); background: var(--saas_dashboard-color-4); box-shadow: 0 0 0 2px rgba(22,121,111,.08); }
+.scene-picker .scene-picker-select { display: block; width: 100%; min-height: 154px; padding: 17px 17px 43px; text-align: left; border: 0; background: transparent; color: #283444; cursor: pointer; }
+.scene-picker-card > .scene-status-control { position: absolute; left: 11px; bottom: 10px; }
 .pick-icon { width: 36px; height: 36px; display: grid; place-items: center; margin-bottom: 11px; border-radius: 6px; background: #eef3f7; color: var(--saas_dashboard-color-2); }
 .scene-picker strong, .scene-picker small { display: block; }
 .scene-picker small { margin-top: 4px; color: var(--saas_dashboard-color-1); }

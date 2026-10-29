@@ -3,6 +3,7 @@ import { ArrowLeft, ArrowRight, FolderOpen, Save } from 'lucide-react'
 import { useState } from 'react'
 import { useLocation, useOutletContext } from 'react-router-dom'
 import { scenarios } from '../data'
+import { SceneStatusControl } from '../components/SceneStatusControl'
 import type { PrototypeContext } from '../prototypeScenes'
 import { sceneProfiles } from '../sceneProfiles'
 
@@ -29,7 +30,7 @@ const presets: Record<string, { policies: ToolKey[]; values: Partial<Record<Tool
 const storageKey = 'yuanwanghechu-setup-draft-v1'
 
 export function SimulationSetupPage() {
-  const { customScenes } = useOutletContext<PrototypeContext>()
+  const { customScenes, sceneStatusOverrides, setSceneStatusOverride } = useOutletContext<PrototypeContext>()
   const sceneId = (useLocation().state as { sceneId?: string } | null)?.sceneId
   const allScenes = [...scenarios, ...customScenes]
   const initialScene = allScenes.find((item) => item.id === sceneId) ?? scenarios[0]
@@ -82,9 +83,12 @@ export function SimulationSetupPage() {
       <div className="section-title"><span>01</span><div><h2>场景与试点区域</h2></div></div>
       <div className="scene-picker">{allScenes.map((scene) => {
         const Icon = 'icon' in scene ? scene.icon : null
-        return <button key={scene.id} className={draft.sceneId === scene.id ? 'selected' : ''} onClick={() => chooseScene(scene.id)}>
-          {Icon && <span className="pick-icon"><Icon size={21} /></span>}<strong>{scene.name}</strong><small>{scene.location}</small><p>{scene.description}</p>
-        </button>
+        return <div key={scene.id} className={'scene-picker-card' + (draft.sceneId === scene.id ? ' selected' : '')}>
+          <button type="button" className="scene-picker-select" onClick={() => chooseScene(scene.id)}>
+            {Icon && <span className="pick-icon"><Icon size={21} /></span>}<strong>{scene.name}</strong><small>{scene.location}</small><p>{scene.description}</p>
+          </button>
+          <SceneStatusControl sceneId={scene.id} sceneName={scene.shortName} overrides={sceneStatusOverrides} onChange={setSceneStatusOverride} />
+        </div>
       })}</div>
       <div className="form-grid"><label><span>试点区域模板</span><Select value={draft.region} options={(profile?.regions ?? [selectedScene?.location ?? '']).map((value) => ({ value }))} onChange={(region) => update({ region })} /></label>
         <label><span>任务名称</span><Input value={draft.name} maxLength={80} onChange={(event) => update({ name: event.target.value })} /></label></div>
