@@ -37,6 +37,30 @@ const categories: PolicyCategory[] = [
 ]
 
 const storageKey = 'yuanwanghechu-policy-parameters-v1'
+const customTemplate = '自定义模板'
+const templates: Record<string, PolicyValues> = {
+  稳健协同: {
+    capacityTarget: 1200, storageRatio: 15, planningHorizon: '中期',
+    peakValleySpread: 0.6, spotPriceCap: 1.5, pricingMechanism: '分时电价',
+    greenQuota: 25, carbonPrice: 60, tradingMode: '双边交易',
+    consumptionTarget: 90, subsidyRatio: 10, assessmentMode: '消纳目标考核',
+    reserveMargin: 15, supplyDuration: 24, securityCheck: 'N-1 校核',
+  },
+  消纳优先: {
+    capacityTarget: 1800, storageRatio: 25, planningHorizon: '中期',
+    peakValleySpread: 0.8, spotPriceCap: 1.8, pricingMechanism: '现货联动',
+    greenQuota: 40, carbonPrice: 70, tradingMode: '集中竞价',
+    consumptionTarget: 95, subsidyRatio: 15, assessmentMode: '消纳目标考核',
+    reserveMargin: 18, supplyDuration: 24, securityCheck: 'N-1 校核',
+  },
+  低碳优先: {
+    capacityTarget: 2200, storageRatio: 20, planningHorizon: '远期',
+    peakValleySpread: 0.7, spotPriceCap: 2, pricingMechanism: '现货联动',
+    greenQuota: 50, carbonPrice: 90, tradingMode: '集中竞价',
+    consumptionTarget: 95, subsidyRatio: 20, assessmentMode: '配额履约考核',
+    reserveMargin: 15, supplyDuration: 24, securityCheck: 'N-1 校核',
+  },
+}
 
 function defaults(): PolicyValues {
   return Object.fromEntries(categories.flatMap((category) => category.fields.map((field) =>
@@ -71,25 +95,41 @@ function saveValues(sceneId: string, values: PolicyValues) {
 
 export function PolicyParameterPanel({ sceneId }: { sceneId: string }) {
   const [values, setValues] = useState(() => storedValues(sceneId))
+  const [selectedTemplate, setSelectedTemplate] = useState(() => Object.entries(templates).find(([, template]) =>
+    Object.entries(template).every(([key, value]) => values[key] === value))?.[0] ?? customTemplate)
   const update = (key: string, value: number | string) => {
     const next = { ...values, [key]: value }
     setValues(next)
+    setSelectedTemplate(customTemplate)
     saveValues(sceneId, next)
   }
   const resetCategory = (category: PolicyCategory) => {
     const next = { ...values, ...Object.fromEntries(category.fields.map((field) =>
       [field.key, 'options' in field ? field.options[0] : 0])) }
     setValues(next)
+    setSelectedTemplate(customTemplate)
     saveValues(sceneId, next)
   }
   const resetAll = () => {
     const next = defaults()
     setValues(next)
+    setSelectedTemplate(customTemplate)
+    saveValues(sceneId, next)
+  }
+  const loadTemplate = (name: string) => {
+    if (name === customTemplate) {
+      setSelectedTemplate(customTemplate)
+      return
+    }
+    const next = { ...defaults(), ...templates[name] }
+    setValues(next)
+    setSelectedTemplate(name)
     saveValues(sceneId, next)
   }
 
   return <section className="scene-panel policy-parameter-panel">
     <div className="scene-panel-title"><div><SlidersHorizontal size={18} /><h3>五类政策工具参数配置</h3></div><Button icon={<RotateCcw size={15} />} onClick={resetAll}>重置全部</Button></div>
+    <div className="policy-template-bar"><label htmlFor="policy-template-select">政策模板</label><Select id="policy-template-select" value={selectedTemplate} options={[{ value: customTemplate, label: customTemplate }, ...Object.keys(templates).map((name) => ({ value: name, label: `${name}（示例）` }))]} onChange={loadTemplate} /></div>
     <div className="policy-category-list">
       {categories.map((category) => <div key={category.key} className="policy-category-row">
         <div className="policy-category-heading"><h4>{category.label}</h4><Button type="text" size="small" icon={<RotateCcw size={14} />} onClick={() => resetCategory(category)} aria-label={`重置${category.label}参数`} title={`重置${category.label}参数`} /></div>

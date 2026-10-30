@@ -22,11 +22,6 @@ type Draft = {
   conditions: string[]; reuse: boolean; files: string[]
 }
 const defaultValues = Object.fromEntries(tools.map((tool) => [tool.key, 0])) as Record<ToolKey, number>
-const presets: Record<string, { policies: ToolKey[]; values: Partial<Record<ToolKey, number>> }> = {
-  稳健协同: { policies: ['green', 'pricing', 'storage'], values: { green: 25, pricing: 0.8, storage: 0.3 } },
-  消纳优先: { policies: ['green', 'storage', 'response'], values: { green: 40, storage: 0.6, response: 0.8 } },
-  低碳优先: { policies: ['carbon', 'green', 'subsidy'], values: { carbon: 90, green: 50, subsidy: 0.4 } },
-}
 const storageKey = 'yuanwanghechu-setup-draft-v1'
 
 export function SimulationSetupPage() {
@@ -110,10 +105,6 @@ export function SimulationSetupPage() {
 
     {step === 2 && <section className="panel form-section">
       <div className="section-title"><span>03</span><div><h2>政策组合与运行情景</h2></div></div>
-      <div className="setup-preset"><span>政策模板</span><Select placeholder="加载预置组合" options={Object.keys(presets).map((value) => ({ value }))} onChange={(name) => {
-        const preset = presets[name]
-        update({ policies: preset.policies, values: { ...defaultValues, ...preset.values } })
-      }} /></div>
       <Checkbox.Group className="setup-tools" value={draft.policies} onChange={(policies) => update({ policies: policies as ToolKey[] })}>
         {tools.map((tool) => <div key={tool.key} className="setup-tool"><Checkbox value={tool.key}>{tool.name}<small>{tool.detail}</small></Checkbox>
           <InputNumber min={0} max={tool.max} step={tool.max === 300 ? 1 : 0.1} disabled={!draft.policies.includes(tool.key)} value={draft.values[tool.key]}

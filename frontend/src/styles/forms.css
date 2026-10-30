@@ -35,8 +35,6 @@
 .csv-preview { display: grid; gap: 4px; margin: 12px 0; padding: 12px; border: 1px solid var(--saas_dashboard-color-3); border-radius: 6px; background: #f8fafb; font-size: 12px; overflow-wrap: anywhere; }.csv-preview span { color: #687586; }
 .scene-details { margin-top: 24px; }.scene-data-list { display: grid; margin-top: 20px; }.scene-data-list > div { display: flex; justify-content: space-between; gap: 12px; padding: 14px 0; border-bottom: 1px solid #e7ecef; font-size: 13px; }.scene-data-list span { color: #7b8796; }
 .setup-note { margin: 16px 0 0; color: #687586; font-size: 12px; line-height: 1.6; }
-.setup-preset { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; font-size: 12px; font-weight: 700; }
-.setup-preset .ant-select { min-width: 180px; }
 .setup-tools { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; width: 100%; }
 .setup-tool { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-width: 0; padding: 12px; border: 1px solid var(--saas_dashboard-color-3); border-radius: 6px; background: #fff; }
 .setup-tool .ant-checkbox-wrapper { min-width: 0; }.setup-tool small { display: block; color: #7b8796; font-size: 11px; }
