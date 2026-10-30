@@ -8,7 +8,7 @@ const stages = ['数据装载', '场景专业仿真', '多主体博弈', '八维
 export function RunMonitorPage() {
   const navigate = useNavigate()
   return <div className="page-stack">
-    <section className="run-header panel"><div><div className="eyebrow">任务监控</div><h2>多情景政策仿真</h2><p>任务提交及并行调度尚未接入</p></div>
+    <section className="run-header panel"><div><div className="eyebrow">任务监控</div><h2>多情景政策仿真</h2></div>
       <Button icon={<ArrowLeft size={16} />} onClick={() => navigate('/new')}>返回配置</Button></section>
     <section className="panel progress-panel"><div className="progress-main"><div><span>全链条进度</span><strong>--</strong></div><Progress percent={0} showInfo={false} /></div>
       <div className="run-stage-list">{stages.map((stage, index) => <div key={stage}><span>{String(index + 1).padStart(2, '0')}</span><strong>{stage}</strong><small>待运行</small></div>)}</div>

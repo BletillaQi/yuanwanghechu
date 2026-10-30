@@ -28,7 +28,7 @@ export function EvaluationResultsPage() {
       <div className="scene-two-column"><div><ReactECharts option={radarOption} style={{ height: 340 }} /><Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="暂无模型评估数据" /></div>
         <div><Table size="small" pagination={false} rowKey="name" dataSource={[] as { name: string; score: number }[]} columns={[
           { title: '候选方案', dataIndex: 'name' }, { title: '综合评分 / TOPSIS 排序', dataIndex: 'score' },
-        ]} /><p className="setup-note">综合评分、权重与排序仅在相同指标口径和完整模型输出后计算。</p></div></div>
+        ]} /></div></div>
     </section>
     <section className="legacy-section"><div className="legacy-heading"><div><span>03 / 敏感性与路径</span><h3>调控路径验证</h3></div>
       <Segmented value={path} options={['正向验证', '反向推演']} onChange={(value) => setPath(String(value))} /></div>

@@ -6,6 +6,8 @@ import { useState } from 'react'
 import { NavLink, Navigate, useNavigate, useOutletContext, useParams } from 'react-router-dom'
 import { ScenarioOverviewStrip } from '../components/ScenarioOverviewStrip'
 import { PolicyParameterPanel } from '../components/PolicyParameterPanel'
+import { optimizedPolicyTemplate, savePolicyValues } from '../policyParameters'
+import { PolicyOptimizationPanel } from '../components/PolicyOptimizationPanel'
 import { RunningDataOverview } from './RunningDataOverview'
 import { evaluationDimensions, scenarios } from '../data'
 import { scenarioDashboardData, type DashboardTask } from '../dashboardData'
@@ -34,6 +36,7 @@ export function SceneWorkspacePage() {
   const navigate = useNavigate()
   const [selectedPolicies, setSelectedPolicies] = useState<Record<string, string[]>>({})
   const [selectedModes, setSelectedModes] = useState<Record<string, string>>({})
+  const [policyRevision, setPolicyRevision] = useState(0)
   const scene = [...scenarios, ...customScenes].find((item) => item.id === sceneId)
   if (!scene || !sections.some((item) => item.id === section)) return <Navigate to="/scenes/offshore/data" replace />
 
@@ -69,15 +72,16 @@ export function SceneWorkspacePage() {
         <section className="scene-panel diagnosis-panel"><div className="scene-panel-title"><div><ClipboardList size={18} /><h3>诊断结论</h3></div><span>短板定位</span></div><Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="暂无效能评估结果" /><div className="scene-focus"><strong>本场景分析重点</strong>{(profile?.focus ?? ['场景数据校验', '仿真结果评估']).map((item) => <span key={item}><ArrowRight size={14} />{item}</span>)}</div></section>
       </div>
       <section className="scene-indicators"><div className="scene-panel-title"><div><ClipboardList size={18} /><h3>评价维度</h3></div><span>八项政策效果分析维度</span></div><div>{evaluationDimensions.map((item) => <span key={item}>{item}<strong>--</strong></span>)}</div></section>
-      {profile && <section className="scene-engine-grid"><section className="scene-panel"><div className="scene-panel-title"><div><FileSpreadsheet size={18} /><h3>场景专业仿真引擎</h3></div><span>{profile.regions.join(' / ')}</span></div><div className="scene-capability-list">{profile.engineCapabilities.map((item) => <div key={item}><strong>{item}</strong><span>待任务调用</span></div>)}</div></section><section className="scene-panel"><div className="scene-panel-title"><div><ClipboardList size={18} /><h3>数据输入范围</h3></div><span>多源融合</span></div><div className="scene-chip-list">{profile.dataSources.map((item) => <span key={item}>{item}</span>)}</div></section></section>}
+      {profile && <section className="scene-engine-grid"><section className="scene-panel"><div className="scene-panel-title"><div><FileSpreadsheet size={18} /><h3>场景专业仿真引擎</h3></div><span>{profile.regions.join(' / ')}</span></div><div className="scene-capability-list">{profile.engineCapabilities.map((item) => <div key={item}><strong>{item}</strong></div>)}</div></section><section className="scene-panel"><div className="scene-panel-title"><div><ClipboardList size={18} /><h3>数据输入范围</h3></div><span>多源融合</span></div><div className="scene-chip-list">{profile.dataSources.map((item) => <span key={item}>{item}</span>)}</div></section></section>}
     </div>}
 
     {section === 'policy' && <div className="scene-section">
       <div className="scene-section-heading"><div><span>政策模拟与主体行为</span><h2>政策与博弈</h2></div></div>
-      <PolicyParameterPanel key={scene.id} sceneId={scene.id} />
+      <PolicyParameterPanel key={`${scene.id}-${policyRevision}`} sceneId={scene.id} />
+      <PolicyOptimizationPanel key={scene.id} sceneId={scene.id} onApply={(values) => { savePolicyValues(scene.id, values, optimizedPolicyTemplate); setPolicyRevision((revision) => revision + 1) }} />
       <div className="scene-two-column">
         <section className="scene-panel"><div className="scene-panel-title"><div><SlidersHorizontal size={18} /><h3>政策工具组合</h3></div><span>{currentPolicies.length} 项已选</span></div><Checkbox.Group className="scene-policy-list" value={currentPolicies} onChange={(values) => setSelectedPolicies((old) => ({ ...old, [scene.id]: values as string[] }))}>{(profile?.policies ?? []).map((item) => <Checkbox key={item} value={item}>{item}</Checkbox>)}</Checkbox.Group>{!profile && <Empty description="暂无场景政策模板" />}</section>
-        <section className="scene-panel"><div className="scene-panel-title"><div><ChartNoAxesCombined size={18} /><h3>参与主体</h3></div><span>场景化主体</span></div><div className="scene-actor-list">{(profile?.actors ?? []).map((actor, index) => <div key={actor}><span>{String(index + 1).padStart(2, '0')}</span><strong>{actor}</strong><small>策略空间待定义</small></div>)}{!profile && <Empty description="暂无主体配置" />}</div></section>
+        <section className="scene-panel"><div className="scene-panel-title"><div><ChartNoAxesCombined size={18} /><h3>参与主体</h3></div><span>场景化主体</span></div><div className="scene-actor-list">{(profile?.actors ?? []).map((actor, index) => <div key={actor}><span>{String(index + 1).padStart(2, '0')}</span><strong>{actor}</strong></div>)}{!profile && <Empty description="暂无主体配置" />}</div></section>
       </div>
       {profile && <section className="scene-panel game-mode-panel"><div className="scene-panel-title"><div><ChartNoAxesCombined size={18} /><h3>博弈模式与策略模板</h3></div><span>场景化配置</span></div><div className="game-mode-row"><label><span>推演模式</span><Select value={currentMode} options={profile.gameModes.map((item) => ({ value: item, label: item }))} onChange={(value) => setSelectedModes((old) => ({ ...old, [scene.id]: value }))} /></label><div><strong>策略空间</strong><span>利润最大化、风险规避、跟随策略、学习进化</span></div></div></section>}
       <section className="scene-indicators"><div className="scene-panel-title"><div><ClipboardList size={18} /><h3>场景分析任务</h3></div></div><div className="scene-focus-grid">{(profile?.focus ?? []).map((item, index) => <span key={item}><small>{String(index + 1).padStart(2, '0')}</small>{item}</span>)}</div></section>

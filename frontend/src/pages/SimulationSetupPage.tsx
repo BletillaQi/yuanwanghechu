@@ -90,7 +90,6 @@ export function SimulationSetupPage() {
       <div className="form-grid"><label><span>局部电网数据（BPA / CIME）</span><Input type="file" accept=".bpa,.cime" onChange={(event) => update({ files: [...draft.files.filter((name) => !/\.(bpa|cime)$/i.test(name)), ...Array.from(event.target.files ?? []).map((file) => file.name)] })} /></label>
         <label><span>气象、出力、负荷或电碳数据（CSV）</span><Input type="file" accept=".csv" multiple onChange={(event) => update({ files: [...draft.files.filter((name) => !/\.csv$/i.test(name)), ...Array.from(event.target.files ?? []).map((file) => file.name)] })} /></label></div>
       <div className="scene-chip-list">{(profile?.dataSources ?? []).map((item) => <span key={item}>{item}</span>)}</div>
-      <p className="setup-note">当前仅记录文件名；数据校验、外部电网等值化和多源融合需接入服务端。</p>
     </section>}
 
     {step === 1 && <section className="panel form-section">
@@ -98,9 +97,7 @@ export function SimulationSetupPage() {
       <Checkbox.Group className="actor-picker" value={draft.actors} onChange={(actors) => update({ actors: actors as string[] })}>
         {(profile?.actors ?? []).map((actor) => <div className="actor-option" key={actor}><Checkbox value={actor}>{actor}</Checkbox><Select aria-label={actor + '决策逻辑'} value={draft.strategies[actor] ?? '利润最大化'} options={['利润最大化', '风险规避', '跟随策略', '学习进化'].map((value) => ({ value }))} onChange={(strategy) => update({ strategies: { ...draft.strategies, [actor]: strategy } })} /></div>)}
       </Checkbox.Group>
-      {!profile && <p className="setup-note">自定义场景的主体与博弈规则需由模型接口配置。</p>}
       <div className="form-grid"><label><span>博弈模式</span><Select value={draft.mode} options={(profile?.gameModes ?? ['演化博弈']).map((value) => ({ value }))} onChange={(mode) => update({ mode })} /></label></div>
-      <p className="setup-note">策略空间由场景模板给出；收益函数、均衡求解与收敛条件由仿真模型提供。</p>
     </section>}
 
     {step === 2 && <section className="panel form-section">
@@ -112,7 +109,7 @@ export function SimulationSetupPage() {
       </Checkbox.Group>
       <div className="form-grid"><label><span>政策组合数</span><InputNumber min={1} max={100} value={draft.combinations} onChange={(value) => update({ combinations: value ?? 1 })} /></label>
         <label><span>运行情景</span><Select mode="multiple" value={draft.conditions} options={['常态运行', '高新能源出力', '低新能源出力', '极端天气', '高负荷'].map((value) => ({ value }))} onChange={(conditions) => update({ conditions })} /></label></div>
-      <div className="inline-config"><div><strong>复用中间结果</strong><span>重复参数的增量计算需服务端缓存支持</span></div><Switch checked={draft.reuse} onChange={(reuse) => update({ reuse })} /></div>
+      <div className="inline-config"><strong>复用中间结果</strong><Switch checked={draft.reuse} onChange={(reuse) => update({ reuse })} /></div>
       <p className="setup-note">实验矩阵：1 类场景 × {draft.combinations} 组政策 × {draft.conditions.length} 种运行情景 = {draft.combinations * draft.conditions.length} 项任务。</p>
     </section>}
 
@@ -123,7 +120,6 @@ export function SimulationSetupPage() {
         <div><dt>政策工具</dt><dd>{draft.policies.map((key) => tools.find((tool) => tool.key === key)?.name).join('、') || '--'}</dd></div>
         <div><dt>运行矩阵</dt><dd>{draft.combinations} 组政策 × {draft.conditions.length} 种情景</dd></div>
         <div><dt>输入文件</dt><dd>{draft.files.length ? draft.files.map((name) => <Tag key={name}>{name}</Tag>) : '--'}</dd></div></dl>
-      <p className="setup-note">配置仅保存在浏览器；任务提交、并行调度、进度与 20 分钟耗时验证须待后端及模型接入。</p>
       <Button type="primary" disabled>提交仿真任务</Button>
     </section>}
 
