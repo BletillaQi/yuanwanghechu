@@ -1,11 +1,20 @@
 import { Button, InputNumber, Select, Slider } from 'antd'
 import { RotateCcw, SlidersHorizontal } from 'lucide-react'
-import { useState } from 'react'
-import { customPolicyTemplate as customTemplate, optimizedPolicyTemplate, policyCategories as categories, policyDefaults, policyTemplates as templates, savePolicyValues, storedPolicyTemplate, storedPolicyValues, type PolicyCategory } from '../policyParameters'
+import { useImperativeHandle, useState, type Ref } from 'react'
+import { customPolicyTemplate as customTemplate, optimizedPolicyTemplate, policyCategories as categories, policyDefaults, policyTemplates as templates, savePolicyValues, storedPolicyTemplate, storedPolicyValues, type PolicyCategory, type PolicyValues } from '../policyParameters'
 
-export function PolicyParameterPanel({ sceneId }: { sceneId: string }) {
+export type PolicyParameterPanelHandle = { applyRecommendation: (values: PolicyValues) => void }
+
+export function PolicyParameterPanel({ sceneId, ref }: { sceneId: string; ref?: Ref<PolicyParameterPanelHandle> }) {
   const [values, setValues] = useState(() => storedPolicyValues(sceneId))
-  const [selectedTemplate, setSelectedTemplate] = useState(() => storedPolicyTemplate(sceneId, values))
+  const [selectedTemplate, setSelectedTemplate] = useState(() => storedPolicyTemplate(sceneId))
+  useImperativeHandle(ref, () => ({
+    applyRecommendation(next) {
+      setValues(next)
+      setSelectedTemplate(optimizedPolicyTemplate)
+      savePolicyValues(sceneId, next, optimizedPolicyTemplate)
+    },
+  }), [sceneId])
   const update = (key: string, value: number | string) => {
     const next = { ...values, [key]: value }
     setValues(next)
@@ -27,8 +36,10 @@ export function PolicyParameterPanel({ sceneId }: { sceneId: string }) {
   }
   const loadTemplate = (name: string) => {
     if (name === customTemplate) {
+      const next = policyDefaults()
+      setValues(next)
       setSelectedTemplate(customTemplate)
-      savePolicyValues(sceneId, values)
+      savePolicyValues(sceneId, next)
       return
     }
     const next = { ...policyDefaults(), ...templates[name] }

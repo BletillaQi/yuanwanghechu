@@ -83,7 +83,7 @@ export function storedPolicyValues(sceneId: string): PolicyValues {
   return values
 }
 
-export function storedPolicyTemplate(sceneId: string, values: PolicyValues): string {
+export function storedPolicyTemplate(sceneId: string): string {
   try {
     const saved: unknown = JSON.parse(localStorage.getItem(storageKey) ?? '{}')
     if (saved && typeof saved === 'object' && !Array.isArray(saved)) {
@@ -94,9 +94,8 @@ export function storedPolicyTemplate(sceneId: string, values: PolicyValues): str
           (typeof source === 'string' && Object.prototype.hasOwnProperty.call(policyTemplates, source))) return source as string
       }
     }
-  } catch { /* Fall back to matching stored values. */ }
-  return Object.entries(policyTemplates).find(([, template]) =>
-    Object.entries(template).every(([key, value]) => values[key] === value))?.[0] ?? customPolicyTemplate
+  } catch { /* Fall back to the default template. */ }
+  return customPolicyTemplate
 }
 
 export function savePolicyValues(sceneId: string, values: PolicyValues, source = customPolicyTemplate) {

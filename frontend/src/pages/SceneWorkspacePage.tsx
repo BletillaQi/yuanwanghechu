@@ -2,11 +2,10 @@ import { Button, Checkbox, Empty, Progress, Select, Table, Tag } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
 import ReactECharts from 'echarts-for-react'
 import { ArrowRight, ChartNoAxesCombined, ClipboardList, FileSpreadsheet, FileText, History, LayoutDashboard, MapPin, Plus, SlidersHorizontal } from 'lucide-react'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { NavLink, Navigate, useNavigate, useOutletContext, useParams } from 'react-router-dom'
 import { ScenarioOverviewStrip } from '../components/ScenarioOverviewStrip'
-import { PolicyParameterPanel } from '../components/PolicyParameterPanel'
-import { optimizedPolicyTemplate, savePolicyValues } from '../policyParameters'
+import { PolicyParameterPanel, type PolicyParameterPanelHandle } from '../components/PolicyParameterPanel'
 import { PolicyOptimizationPanel } from '../components/PolicyOptimizationPanel'
 import { StakeholderBenefitsPanel } from '../components/StakeholderBenefitsPanel'
 import { RunningDataOverview } from './RunningDataOverview'
@@ -37,7 +36,7 @@ export function SceneWorkspacePage() {
   const navigate = useNavigate()
   const [selectedPolicies, setSelectedPolicies] = useState<Record<string, string[]>>({})
   const [selectedModes, setSelectedModes] = useState<Record<string, string>>({})
-  const [policyRevision, setPolicyRevision] = useState(0)
+  const policyPanelRef = useRef<PolicyParameterPanelHandle>(null)
   const scene = [...scenarios, ...customScenes].find((item) => item.id === sceneId)
   if (!scene || !sections.some((item) => item.id === section)) return <Navigate to="/scenes/offshore/data" replace />
 
@@ -78,8 +77,8 @@ export function SceneWorkspacePage() {
 
     {section === 'policy' && <div className="scene-section">
       <div className="scene-section-heading"><div><span>政策模拟与主体行为</span><h2>政策与博弈</h2></div></div>
-      <PolicyParameterPanel key={`${scene.id}-${policyRevision}`} sceneId={scene.id} />
-      <PolicyOptimizationPanel key={scene.id} sceneId={scene.id} onApply={(values) => { savePolicyValues(scene.id, values, optimizedPolicyTemplate); setPolicyRevision((revision) => revision + 1) }} />
+      <PolicyParameterPanel key={scene.id} sceneId={scene.id} ref={policyPanelRef} />
+      <PolicyOptimizationPanel key={scene.id} sceneId={scene.id} onApply={(values) => policyPanelRef.current?.applyRecommendation(values)} />
       <div className="scene-two-column">
         <section className="scene-panel"><div className="scene-panel-title"><div><SlidersHorizontal size={18} /><h3>政策工具组合</h3></div><span>{currentPolicies.length} 项已选</span></div><Checkbox.Group className="scene-policy-list" value={currentPolicies} onChange={(values) => setSelectedPolicies((old) => ({ ...old, [scene.id]: values as string[] }))}>{(profile?.policies ?? []).map((item) => <Checkbox key={item} value={item}>{item}</Checkbox>)}</Checkbox.Group>{!profile && <Empty description="暂无场景政策模板" />}</section>
         <section className="scene-panel"><div className="scene-panel-title"><div><ChartNoAxesCombined size={18} /><h3>参与主体</h3></div><span>场景化主体</span></div><div className="scene-actor-list">{(profile?.actors ?? []).map((actor, index) => <div key={actor}><span>{String(index + 1).padStart(2, '0')}</span><strong>{actor}</strong></div>)}{!profile && <Empty description="暂无主体配置" />}</div></section>
