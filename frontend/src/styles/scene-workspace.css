@@ -102,13 +102,9 @@
 .policy-recommendation-category { display: grid; grid-template-columns: 80px repeat(3, minmax(0, 1fr)); gap: 16px; align-items: center; padding: 11px 0; border-top: 1px solid #edf1f5; }
 .policy-recommendation-category > div { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; min-width: 0; color: #63798c; font-size: 12px; }
 .policy-recommendation-category > div b { color: var(--saas_dashboard-color-5); font-weight: 600; white-space: nowrap; }
-.scene-policy-list { display: grid; gap: 12px; margin: 25px 0 16px; }
+.scene-policy-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 12px; margin: 25px 0 16px; }
 .scene-policy-list .ant-checkbox-wrapper { margin-inline-start: 0; padding: 10px 13px; border: 1px solid var(--saas_dashboard-color-3); border-radius: 5px; }
 .scene-policy-list .ant-checkbox-wrapper:hover { border-color: var(--saas_dashboard-color-2); }
-.scene-actor-list { display: grid; margin-top: 16px; }
-.scene-actor-list > div { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; align-items: center; gap: 8px; min-height: 50px; border-bottom: 1px solid #edf1f5; }
-.scene-actor-list > div:last-child { border: 0; }
-.scene-actor-list span { color: #9baaaa; font-size: 11px; }.scene-actor-list strong { color: var(--saas_dashboard-color-5); font-size: 13px; }.scene-actor-list small { color: #889b9b; font-size: 11px; }
 .stakeholder-benefits-scroll { margin-top: 15px; overflow-x: auto; }
 .stakeholder-benefits-table { min-width: 860px; }
 .stakeholder-benefits-head, .stakeholder-benefits-row { display: grid; grid-template-columns: 90px minmax(150px, 1.3fr) repeat(3, minmax(125px, 1fr)) minmax(145px, 1fr); gap: 13px; align-items: center; }
@@ -169,4 +165,4 @@
   .scene-panel { padding: 16px; }.scene-indicators .scene-focus-grid { grid-template-columns: 1fr !important; }.game-mode-row { grid-template-columns: 1fr; gap: 14px; }
   .policy-parameter-fields { grid-template-columns: 1fr; gap: 18px; }
 }
-@media (max-width: 390px) { .scene-indicators > div:last-child:not(.scene-panel-title) { grid-template-columns: 1fr; } .scene-actor-list > div { grid-template-columns: 24px 1fr; }.scene-actor-list small { grid-column: 2; margin-bottom: 8px; } }
+@media (max-width: 390px) { .scene-indicators > div:last-child:not(.scene-panel-title) { grid-template-columns: 1fr; } }
