@@ -109,6 +109,18 @@
 .scene-actor-list > div { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; align-items: center; gap: 8px; min-height: 50px; border-bottom: 1px solid #edf1f5; }
 .scene-actor-list > div:last-child { border: 0; }
 .scene-actor-list span { color: #9baaaa; font-size: 11px; }.scene-actor-list strong { color: var(--saas_dashboard-color-5); font-size: 13px; }.scene-actor-list small { color: #889b9b; font-size: 11px; }
+.stakeholder-benefits-scroll { margin-top: 15px; overflow-x: auto; }
+.stakeholder-benefits-table { min-width: 860px; }
+.stakeholder-benefits-head, .stakeholder-benefits-row { display: grid; grid-template-columns: 90px minmax(150px, 1.3fr) repeat(3, minmax(125px, 1fr)) minmax(145px, 1fr); gap: 13px; align-items: center; }
+.stakeholder-benefits-head { padding: 10px 0; border-bottom: 1px solid #e7edef; color: #7b8d9b; font-size: 11px; }
+.stakeholder-benefits-row { min-height: 68px; padding: 10px 0; border-bottom: 1px solid #edf1f5; }
+.stakeholder-benefits-row:last-child { border: 0; }
+.stakeholder-benefits-row > strong { color: var(--saas_dashboard-color-5); font-size: 13px; }
+.stakeholder-interest { display: grid; gap: 4px; color: #4d6577; font-size: 12px; }
+.stakeholder-interest small { color: #8a9aaa; font-size: 11px; }
+.stakeholder-benefits-row .ant-input-number-group-wrapper { width: 100%; min-width: 0; }
+.stakeholder-benefit-change { display: flex; align-items: center; gap: 7px; color: #657b8b; font-size: 12px; white-space: nowrap; }
+.stakeholder-benefit-change .ant-tag { margin: 0; }
 .scene-indicators .scene-focus-grid { grid-template-columns: repeat(3, 1fr) !important; }
 .scene-focus-grid small { margin-right: 8px; color: var(--saas_dashboard-color-1); }
 .scene-comparison { margin-top: 16px; overflow-x: auto; }
