@@ -160,6 +160,28 @@
 .game-mode-row label .ant-select { width: 100%; }
 .game-mode-row > div:last-child { display: grid; gap: 5px; padding: 12px 14px; border: 1px solid var(--saas_dashboard-color-3); border-radius: 5px; color: #657b8f; font-size: 12px; }
 .game-mode-row > div:last-child strong { color: var(--saas_dashboard-color-5); }
+.game-payoff-caption { margin: 12px 0 5px; color: #7c8f9d; font-size: 11px; }
+.game-payoff-scroll { overflow-x: auto; }
+.game-payoff-table { min-width: 760px; }
+.game-payoff-head, .game-payoff-row { display: grid; grid-template-columns: minmax(150px, 1.3fr) repeat(3, minmax(145px, 1fr)); gap: 18px; align-items: center; }
+.game-payoff-head { padding: 11px 0; border-bottom: 1px solid #e7edef; color: #7b8d9b; font-size: 11px; }
+.game-payoff-row { min-height: 62px; padding: 10px 0; border-bottom: 1px solid #edf1f5; }
+.game-payoff-row:last-child { border: 0; }
+.game-payoff-row strong { color: var(--saas_dashboard-color-5); font-size: 13px; }
+.game-payoff-row .ant-input-number-group-wrapper { width: 100%; min-width: 0; }
+.game-payoff-validation { margin-top: 10px; padding: 9px 12px; border: 1px solid #f2d8a3; border-radius: 5px; background: #fffaf0; color: #885d14; font-size: 12px; }
+.game-equilibrium-result { margin-top: 16px; padding-top: 15px; border-top: 1px solid #edf1f5; }
+.game-result-heading { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; font-size: 12px; }
+.game-result-heading strong { color: var(--saas_dashboard-color-5); font-size: 13px; }
+.game-result-heading > span { color: #8294a3; }
+.game-result-heading .ant-select { width: 125px; }
+.game-equilibrium-result > p { margin: 10px 0 20px; color: #7b899b; font-size: 12px; }
+.game-equilibrium-actors { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px; margin: 12px 0 20px; }
+.game-equilibrium-actors > div { display: grid; gap: 5px; padding: 11px 0; border-top: 1px solid #edf1f5; font-size: 12px; }
+.game-equilibrium-actors strong { color: var(--saas_dashboard-color-5); }
+.game-equilibrium-actors span { color: #62798b; }
+.game-equilibrium-actors b { color: var(--saas_dashboard-color-1); font-size: 16px; }
+.game-equilibrium-chart { height: 275px; }
 .utility-heading { max-width: 1520px; margin: 0 auto 20px; display: flex; align-items: center; justify-content: space-between; gap: 14px; }
 .utility-heading span { color: #73879a; font-size: 11px; }.utility-heading h1 { margin: 3px 0 0; font-size: 20px; }
 

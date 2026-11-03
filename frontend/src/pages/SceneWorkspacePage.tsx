@@ -10,6 +10,7 @@ import { PolicyOptimizationPanel } from '../components/PolicyOptimizationPanel'
 import { StakeholderBenefitsPanel, type StakeholderBenefitsPanelHandle } from '../components/StakeholderBenefitsPanel'
 import { IncentiveCompatibilityPanel } from '../components/IncentiveCompatibilityPanel'
 import { LoadResponsePanel } from '../components/LoadResponsePanel'
+import { GameEquilibriumPanel } from '../components/GameEquilibriumPanel'
 import { RunningDataOverview } from './RunningDataOverview'
 import { evaluationDimensions, scenarios } from '../data'
 import { scenarioDashboardData, type DashboardTask } from '../dashboardData'
@@ -88,6 +89,7 @@ export function SceneWorkspacePage() {
       <IncentiveCompatibilityPanel key={scene.id} sceneId={scene.id} revision={precheckRevision} onCurrentChange={(group, value) => stakeholderPanelRef.current?.updateCurrent(group, value)} />
       <LoadResponsePanel key={scene.id} sceneId={scene.id} onPeakValleyChange={(value) => policyPanelRef.current?.updatePeakValleySpread(value)} />
       {profile && <section className="scene-panel game-mode-panel"><div className="scene-panel-title"><div><ChartNoAxesCombined size={18} /><h3>博弈模式与策略模板</h3></div><span>场景化配置</span></div><div className="game-mode-row"><label><span>推演模式</span><Select value={currentMode} options={profile.gameModes.map((item) => ({ value: item, label: item }))} onChange={(value) => setSelectedModes((old) => ({ ...old, [scene.id]: value }))} /></label><div><strong>策略空间</strong><span>利润最大化、风险规避、跟随策略、学习进化</span></div></div></section>}
+      <GameEquilibriumPanel key={scene.id} sceneId={scene.id} actors={profile?.actors ?? ['发电主体', '电网主体', '用户主体', '储能主体']} />
       <section className="scene-indicators"><div className="scene-panel-title"><div><ClipboardList size={18} /><h3>场景分析任务</h3></div></div><div className="scene-focus-grid">{(profile?.focus ?? []).map((item, index) => <span key={item}><small>{String(index + 1).padStart(2, '0')}</small>{item}</span>)}</div></section>
     </div>}
 
