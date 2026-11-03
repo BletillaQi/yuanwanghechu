@@ -1,4 +1,4 @@
-import { Button, Checkbox, Empty, Progress, Select, Table, Tag } from 'antd'
+import { Button, Checkbox, Empty, Progress, Table, Tag } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
 import ReactECharts from 'echarts-for-react'
 import { ArrowRight, ChartNoAxesCombined, ClipboardList, FileSpreadsheet, FileText, History, LayoutDashboard, MapPin, Plus, SlidersHorizontal } from 'lucide-react'
@@ -38,7 +38,6 @@ export function SceneWorkspacePage() {
   const { customScenes } = useOutletContext<PrototypeContext>()
   const navigate = useNavigate()
   const [selectedPolicies, setSelectedPolicies] = useState<Record<string, string[]>>({})
-  const [selectedModes, setSelectedModes] = useState<Record<string, string>>({})
   const [precheckRevision, setPrecheckRevision] = useState(0)
   const policyPanelRef = useRef<PolicyParameterPanelHandle>(null)
   const stakeholderPanelRef = useRef<StakeholderBenefitsPanelHandle>(null)
@@ -49,7 +48,6 @@ export function SceneWorkspacePage() {
   const profile = sceneProfiles[scene.id]
   const Icon = 'icon' in scene ? scene.icon : FileSpreadsheet
   const currentPolicies = selectedPolicies[scene.id] ?? []
-  const currentMode = selectedModes[scene.id] ?? profile?.gameModes[0]
   const radarOption = {
     radar: { radius: '62%', center: ['50%', '51%'], indicator: evaluationDimensions.map((name) => ({ name, max: 100 })),
       splitNumber: 4, splitArea: { areaStyle: { color: ['#f8fafc', '#fff'] } }, axisLine: { lineStyle: { color: '#e0e7ff' } }, splitLine: { lineStyle: { color: '#e0e7ff' } } },
@@ -88,9 +86,7 @@ export function SceneWorkspacePage() {
       <StakeholderBenefitsPanel key={scene.id} sceneId={scene.id} ref={stakeholderPanelRef} onChange={() => setPrecheckRevision((revision) => revision + 1)} />
       <IncentiveCompatibilityPanel key={scene.id} sceneId={scene.id} revision={precheckRevision} onCurrentChange={(group, value) => stakeholderPanelRef.current?.updateCurrent(group, value)} />
       <LoadResponsePanel key={scene.id} sceneId={scene.id} onPeakValleyChange={(value) => policyPanelRef.current?.updatePeakValleySpread(value)} />
-      {profile && <section className="scene-panel game-mode-panel"><div className="scene-panel-title"><div><ChartNoAxesCombined size={18} /><h3>博弈模式与策略模板</h3></div><span>场景化配置</span></div><div className="game-mode-row"><label><span>推演模式</span><Select value={currentMode} options={profile.gameModes.map((item) => ({ value: item, label: item }))} onChange={(value) => setSelectedModes((old) => ({ ...old, [scene.id]: value }))} /></label><div><strong>策略空间</strong><span>利润最大化、风险规避、跟随策略、学习进化</span></div></div></section>}
       <GameEquilibriumPanel key={scene.id} sceneId={scene.id} actors={profile?.actors ?? ['发电主体', '电网主体', '用户主体', '储能主体']} />
-      <section className="scene-indicators"><div className="scene-panel-title"><div><ClipboardList size={18} /><h3>场景分析任务</h3></div></div><div className="scene-focus-grid">{(profile?.focus ?? []).map((item, index) => <span key={item}><small>{String(index + 1).padStart(2, '0')}</small>{item}</span>)}</div></section>
     </div>}
 
     {section === 'comparison' && <div className="scene-section"><div className="scene-section-heading"><div><span>方案效果验证</span><h2>效能与对比</h2></div></div><section className="scene-panel"><div className="scene-panel-title"><div><ChartNoAxesCombined size={18} /><h3>政策实施前后</h3></div><span>同口径对照</span></div><div className="scene-comparison"><div><strong>评价指标</strong><strong>基准方案</strong><strong>政策方案</strong><strong>变化量</strong></div>{(profile?.indicators ?? []).map((item) => <div key={item}><span>{item}</span><span>--</span><span>--</span><span>--</span></div>)}{!profile && <Empty description="暂无可对比的场景指标" />}</div></section><section className="scene-panel"><div className="scene-panel-title"><div><ClipboardList size={18} /><h3>方案比选结论</h3></div></div><Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="暂无方案对比结果" /></section></div>}
