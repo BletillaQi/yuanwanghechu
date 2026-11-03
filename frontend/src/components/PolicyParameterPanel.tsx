@@ -3,7 +3,10 @@ import { RotateCcw, SlidersHorizontal } from 'lucide-react'
 import { useImperativeHandle, useState, type Ref } from 'react'
 import { customPolicyTemplate as customTemplate, optimizedPolicyTemplate, policyCategories as categories, policyDefaults, policyTemplates as templates, savePolicyValues, storedPolicyTemplate, storedPolicyValues, type PolicyCategory, type PolicyValues } from '../policyParameters'
 
-export type PolicyParameterPanelHandle = { applyRecommendation: (values: PolicyValues) => void }
+export type PolicyParameterPanelHandle = {
+  applyRecommendation: (values: PolicyValues) => void
+  updatePeakValleySpread: (value: number) => void
+}
 
 export function PolicyParameterPanel({ sceneId, ref, onChange }: { sceneId: string; ref?: Ref<PolicyParameterPanelHandle>; onChange?: () => void }) {
   const [values, setValues] = useState(() => storedPolicyValues(sceneId))
@@ -12,19 +15,20 @@ export function PolicyParameterPanel({ sceneId, ref, onChange }: { sceneId: stri
     savePolicyValues(sceneId, next, source)
     onChange?.()
   }
-  useImperativeHandle(ref, () => ({
-    applyRecommendation(next) {
-      setValues(next)
-      setSelectedTemplate(optimizedPolicyTemplate)
-      persist(next, optimizedPolicyTemplate)
-    },
-  }))
   const update = (key: string, value: number | string) => {
     const next = { ...values, [key]: value }
     setValues(next)
     setSelectedTemplate(customTemplate)
     persist(next)
   }
+  useImperativeHandle(ref, () => ({
+    applyRecommendation(next) {
+      setValues(next)
+      setSelectedTemplate(optimizedPolicyTemplate)
+      persist(next, optimizedPolicyTemplate)
+    },
+    updatePeakValleySpread(value) { update('peakValleySpread', value) },
+  }))
   const resetCategory = (category: PolicyCategory) => {
     const next = { ...values, ...Object.fromEntries(category.fields.map((field) =>
       [field.key, 'options' in field ? field.options[0] : 0])) }
