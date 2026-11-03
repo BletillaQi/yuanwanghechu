@@ -80,13 +80,35 @@ export function SceneWorkspacePage() {
 
     {section === 'policy' && <div className="scene-section">
       <div className="scene-section-heading"><div><span>政策模拟与主体行为</span><h2>政策与博弈</h2></div></div>
-      <PolicyParameterPanel key={scene.id} sceneId={scene.id} ref={policyPanelRef} onChange={() => setPrecheckRevision((revision) => revision + 1)} />
-      <PolicyOptimizationPanel key={scene.id} sceneId={scene.id} onApply={(values) => policyPanelRef.current?.applyRecommendation(values)} />
-      <section className="scene-panel"><div className="scene-panel-title"><div><SlidersHorizontal size={18} /><h3>政策工具组合</h3></div><span>{currentPolicies.length} 项已选</span></div><Checkbox.Group className="scene-policy-list" value={currentPolicies} onChange={(values) => setSelectedPolicies((old) => ({ ...old, [scene.id]: values as string[] }))}>{(profile?.policies ?? []).map((item) => <Checkbox key={item} value={item}>{item}</Checkbox>)}</Checkbox.Group>{!profile && <Empty description="暂无场景政策模板" />}</section>
-      <StakeholderBenefitsPanel key={scene.id} sceneId={scene.id} ref={stakeholderPanelRef} onChange={() => setPrecheckRevision((revision) => revision + 1)} />
-      <IncentiveCompatibilityPanel key={scene.id} sceneId={scene.id} revision={precheckRevision} onCurrentChange={(group, value) => stakeholderPanelRef.current?.updateCurrent(group, value)} />
-      <LoadResponsePanel key={scene.id} sceneId={scene.id} onPeakValleyChange={(value) => policyPanelRef.current?.updatePeakValleySpread(value)} />
-      <GameEquilibriumPanel key={scene.id} sceneId={scene.id} actors={profile?.actors ?? ['发电主体', '电网主体', '用户主体', '储能主体']} />
+      <nav className="policy-flow-nav" aria-label="政策与博弈分区">
+        <a href="#policy-plan"><small>01</small><span><strong>政策方案</strong><span>参数配置 · 优化推荐 · 工具组合</span></span></a>
+        <a href="#policy-response"><small>02</small><span><strong>主体响应</strong><span>利益诉求 · 预校验 · 负荷响应</span></span></a>
+        <a href="#policy-game"><small>03</small><span><strong>均衡与冲突</strong><span>均衡推演 · 冲突消解</span></span></a>
+      </nav>
+      <section id="policy-plan" className="policy-flow-group" aria-labelledby="policy-plan-heading">
+        <div className="policy-flow-heading"><span>01</span><h3 id="policy-plan-heading">政策方案</h3></div>
+        <div className="policy-flow-content">
+          <PolicyParameterPanel key={scene.id} sceneId={scene.id} ref={policyPanelRef} onChange={() => setPrecheckRevision((revision) => revision + 1)} />
+          <div className="policy-plan-secondary">
+            <PolicyOptimizationPanel key={scene.id} sceneId={scene.id} onApply={(values) => policyPanelRef.current?.applyRecommendation(values)} />
+            <section className="scene-panel"><div className="scene-panel-title"><div><SlidersHorizontal size={18} /><h3>政策工具组合</h3></div><span>{currentPolicies.length} 项已选</span></div><Checkbox.Group className="scene-policy-list" value={currentPolicies} onChange={(values) => setSelectedPolicies((old) => ({ ...old, [scene.id]: values as string[] }))}>{(profile?.policies ?? []).map((item) => <Checkbox key={item} value={item}>{item}</Checkbox>)}</Checkbox.Group>{!profile && <Empty description="暂无场景政策模板" />}</section>
+          </div>
+        </div>
+      </section>
+      <section id="policy-response" className="policy-flow-group" aria-labelledby="policy-response-heading">
+        <div className="policy-flow-heading"><span>02</span><h3 id="policy-response-heading">主体响应</h3></div>
+        <div className="policy-flow-content">
+          <StakeholderBenefitsPanel key={scene.id} sceneId={scene.id} ref={stakeholderPanelRef} onChange={() => setPrecheckRevision((revision) => revision + 1)} />
+          <IncentiveCompatibilityPanel key={scene.id} sceneId={scene.id} revision={precheckRevision} onCurrentChange={(group, value) => stakeholderPanelRef.current?.updateCurrent(group, value)} />
+          <LoadResponsePanel key={scene.id} sceneId={scene.id} onPeakValleyChange={(value) => policyPanelRef.current?.updatePeakValleySpread(value)} />
+        </div>
+      </section>
+      <section id="policy-game" className="policy-flow-group" aria-labelledby="policy-game-heading">
+        <div className="policy-flow-heading"><span>03</span><h3 id="policy-game-heading">均衡与冲突</h3></div>
+        <div className="policy-flow-content">
+          <GameEquilibriumPanel key={scene.id} sceneId={scene.id} actors={profile?.actors ?? ['发电主体', '电网主体', '用户主体', '储能主体']} />
+        </div>
+      </section>
     </div>}
 
     {section === 'comparison' && <div className="scene-section"><div className="scene-section-heading"><div><span>方案效果验证</span><h2>效能与对比</h2></div></div><section className="scene-panel"><div className="scene-panel-title"><div><ChartNoAxesCombined size={18} /><h3>政策实施前后</h3></div><span>同口径对照</span></div><div className="scene-comparison"><div><strong>评价指标</strong><strong>基准方案</strong><strong>政策方案</strong><strong>变化量</strong></div>{(profile?.indicators ?? []).map((item) => <div key={item}><span>{item}</span><span>--</span><span>--</span><span>--</span></div>)}{!profile && <Empty description="暂无可对比的场景指标" />}</div></section><section className="scene-panel"><div className="scene-panel-title"><div><ClipboardList size={18} /><h3>方案比选结论</h3></div></div><Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="暂无方案对比结果" /></section></div>}

@@ -54,6 +54,23 @@
 .scene-section-heading span { color: #70849b; font-size: 11px; }
 .scene-section-heading h2 { margin: 3px 0 0; font-size: 19px; color: var(--saas_dashboard-color-5); }
 .scene-section-meta { padding-bottom: 3px; }
+.policy-flow-nav { position: sticky; top: 76px; z-index: 8; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1px solid var(--saas_dashboard-color-3); border-bottom: 1px solid var(--saas_dashboard-color-3); background: #fff; }
+.policy-flow-nav a { display: flex; align-items: center; gap: 12px; min-width: 0; min-height: 62px; padding: 10px 16px; border-right: 1px solid var(--saas_dashboard-color-3); border-bottom: 2px solid transparent; color: var(--saas_dashboard-color-5); text-decoration: none; }
+.policy-flow-nav a:last-child { border-right: 0; }
+.policy-flow-nav a:hover, .policy-flow-nav a:focus-visible { border-bottom-color: var(--saas_dashboard-color-1); background: var(--saas_dashboard-color-4); }
+.policy-flow-nav small { color: var(--saas_dashboard-color-1); font-size: 15px; font-weight: 700; }
+.policy-flow-nav a > span { display: grid; gap: 3px; min-width: 0; }
+.policy-flow-nav strong { font-size: 13px; }
+.policy-flow-nav a > span > span { overflow: hidden; color: #71849a; font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
+.policy-flow-group { min-width: 0; padding: 3px 0 23px; scroll-margin-top: 158px; }
+.policy-flow-group + .policy-flow-group { padding-top: 26px; border-top: 1px solid var(--saas_dashboard-color-3); }
+.policy-flow-heading { display: flex; align-items: center; gap: 10px; margin-bottom: 15px; }
+.policy-flow-heading > span { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 5px; background: var(--saas_dashboard-color-3); color: var(--saas_dashboard-color-1); font-size: 12px; font-weight: 700; }
+.policy-flow-heading h3 { margin: 0; color: var(--saas_dashboard-color-5); font-size: 16px; }
+.policy-flow-content { display: grid; gap: 17px; min-width: 0; }
+.policy-plan-secondary { display: grid; grid-template-columns: minmax(0, 1fr) 270px; align-items: start; gap: 17px; min-width: 0; }
+.policy-plan-secondary .scene-policy-list { grid-template-columns: 1fr; gap: 8px; margin: 16px 0 0; }
+.policy-plan-secondary .scene-policy-list .ant-checkbox-wrapper { padding: 8px 10px; }
 .scene-two-column { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 17px; }
 .scene-panel { min-width: 0; padding: 18px 21px; border: 1px solid var(--saas_dashboard-color-3); border-radius: 7px; background: #fff; }
 .scene-panel-title { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 23px; }
@@ -189,7 +206,12 @@
 .utility-heading span { color: #73879a; font-size: 11px; }.utility-heading h1 { margin: 3px 0 0; font-size: 20px; }
 
 @media (max-width: 1100px) { .scene-shell { grid-template-columns: 182px minmax(0, 1fr); } .scene-content { padding: 20px; } .scene-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } .scene-kpis > div:nth-child(2) { border-right: 0; } .scene-kpis > div:nth-child(-n+2) { border-bottom: 1px solid #e8eef4; } .scene-indicators > div:last-child:not(.scene-panel-title) { grid-template-columns: repeat(2, 1fr); } .policy-category-row { grid-template-columns: 1fr; gap: 8px; } .policy-parameter-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); } .policy-recommendation-category { gap: 8px; } .policy-recommendation-category > div { display: grid; gap: 3px; } .load-response-groups { grid-template-columns: 1fr; gap: 10px; } }
+@media (max-width: 1200px) { .policy-plan-secondary { grid-template-columns: 1fr; } }
 @media (max-width: 760px) {
+  .policy-flow-nav { top: 65px; }
+  .policy-flow-nav { grid-template-columns: repeat(3, minmax(180px, 1fr)); overflow-x: auto; }
+  .policy-flow-nav a { padding: 8px; }
+  .policy-flow-group { scroll-margin-top: 145px; }
   .scene-shell { display: block; padding: 0; }
   .scene-shell .main-shell { padding-top: 65px; }
   .scene-topbar { height: 65px; padding: 0 14px; }
