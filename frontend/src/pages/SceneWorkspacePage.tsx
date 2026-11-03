@@ -7,7 +7,8 @@ import { NavLink, Navigate, useNavigate, useOutletContext, useParams } from 'rea
 import { ScenarioOverviewStrip } from '../components/ScenarioOverviewStrip'
 import { PolicyParameterPanel, type PolicyParameterPanelHandle } from '../components/PolicyParameterPanel'
 import { PolicyOptimizationPanel } from '../components/PolicyOptimizationPanel'
-import { StakeholderBenefitsPanel } from '../components/StakeholderBenefitsPanel'
+import { StakeholderBenefitsPanel, type StakeholderBenefitsPanelHandle } from '../components/StakeholderBenefitsPanel'
+import { IncentiveCompatibilityPanel } from '../components/IncentiveCompatibilityPanel'
 import { RunningDataOverview } from './RunningDataOverview'
 import { evaluationDimensions, scenarios } from '../data'
 import { scenarioDashboardData, type DashboardTask } from '../dashboardData'
@@ -36,7 +37,9 @@ export function SceneWorkspacePage() {
   const navigate = useNavigate()
   const [selectedPolicies, setSelectedPolicies] = useState<Record<string, string[]>>({})
   const [selectedModes, setSelectedModes] = useState<Record<string, string>>({})
+  const [precheckRevision, setPrecheckRevision] = useState(0)
   const policyPanelRef = useRef<PolicyParameterPanelHandle>(null)
+  const stakeholderPanelRef = useRef<StakeholderBenefitsPanelHandle>(null)
   const scene = [...scenarios, ...customScenes].find((item) => item.id === sceneId)
   if (!scene || !sections.some((item) => item.id === section)) return <Navigate to="/scenes/offshore/data" replace />
 
@@ -77,10 +80,11 @@ export function SceneWorkspacePage() {
 
     {section === 'policy' && <div className="scene-section">
       <div className="scene-section-heading"><div><span>政策模拟与主体行为</span><h2>政策与博弈</h2></div></div>
-      <PolicyParameterPanel key={scene.id} sceneId={scene.id} ref={policyPanelRef} />
+      <PolicyParameterPanel key={scene.id} sceneId={scene.id} ref={policyPanelRef} onChange={() => setPrecheckRevision((revision) => revision + 1)} />
       <PolicyOptimizationPanel key={scene.id} sceneId={scene.id} onApply={(values) => policyPanelRef.current?.applyRecommendation(values)} />
       <section className="scene-panel"><div className="scene-panel-title"><div><SlidersHorizontal size={18} /><h3>政策工具组合</h3></div><span>{currentPolicies.length} 项已选</span></div><Checkbox.Group className="scene-policy-list" value={currentPolicies} onChange={(values) => setSelectedPolicies((old) => ({ ...old, [scene.id]: values as string[] }))}>{(profile?.policies ?? []).map((item) => <Checkbox key={item} value={item}>{item}</Checkbox>)}</Checkbox.Group>{!profile && <Empty description="暂无场景政策模板" />}</section>
-      <StakeholderBenefitsPanel key={scene.id} sceneId={scene.id} />
+      <StakeholderBenefitsPanel key={scene.id} sceneId={scene.id} ref={stakeholderPanelRef} onChange={() => setPrecheckRevision((revision) => revision + 1)} />
+      <IncentiveCompatibilityPanel key={scene.id} sceneId={scene.id} revision={precheckRevision} onCurrentChange={(group, value) => stakeholderPanelRef.current?.updateCurrent(group, value)} />
       {profile && <section className="scene-panel game-mode-panel"><div className="scene-panel-title"><div><ChartNoAxesCombined size={18} /><h3>博弈模式与策略模板</h3></div><span>场景化配置</span></div><div className="game-mode-row"><label><span>推演模式</span><Select value={currentMode} options={profile.gameModes.map((item) => ({ value: item, label: item }))} onChange={(value) => setSelectedModes((old) => ({ ...old, [scene.id]: value }))} /></label><div><strong>策略空间</strong><span>利润最大化、风险规避、跟随策略、学习进化</span></div></div></section>}
       <section className="scene-indicators"><div className="scene-panel-title"><div><ClipboardList size={18} /><h3>场景分析任务</h3></div></div><div className="scene-focus-grid">{(profile?.focus ?? []).map((item, index) => <span key={item}><small>{String(index + 1).padStart(2, '0')}</small>{item}</span>)}</div></section>
     </div>}

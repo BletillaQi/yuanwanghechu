@@ -117,6 +117,20 @@
 .stakeholder-benefits-row .ant-input-number-group-wrapper { width: 100%; min-width: 0; }
 .stakeholder-benefit-change { display: flex; align-items: center; gap: 7px; color: #657b8b; font-size: 12px; white-space: nowrap; }
 .stakeholder-benefit-change .ant-tag { margin: 0; }
+.incentive-check-scroll { margin-top: 16px; overflow-x: auto; }
+.incentive-check-table { min-width: 760px; }
+.incentive-check-head, .incentive-check-row { display: grid; grid-template-columns: 110px minmax(120px, 1fr) minmax(135px, 1fr) minmax(180px, 1.2fr) 115px; gap: 15px; align-items: center; }
+.incentive-check-head { padding: 9px 0; border-bottom: 1px solid #e7edef; color: #7b8d9b; font-size: 11px; }
+.incentive-check-row { min-height: 61px; padding: 9px 0; border-bottom: 1px solid #edf1f5; color: #526a7e; font-size: 12px; }
+.incentive-check-row:last-child { border: 0; }
+.incentive-check-row strong { color: var(--saas_dashboard-color-5); font-size: 13px; }
+.incentive-check-row .ant-input-number-group-wrapper { width: 100%; min-width: 0; }
+.incentive-check-row .ant-tag { margin: 0; }
+.incentive-check-validation { margin-top: 10px; padding: 9px 12px; border: 1px solid #f2d8a3; border-radius: 5px; background: #fffaf0; color: #885d14; font-size: 12px; }
+.incentive-check-result { display: flex; align-items: center; gap: 40px; padding-top: 16px; border-top: 1px solid #edf1f5; }
+.incentive-check-result > div { display: flex; align-items: baseline; gap: 10px; color: #63798c; font-size: 12px; }
+.incentive-check-result strong { color: var(--saas_dashboard-color-5); font-size: 13px; }
+.incentive-check-result > div:first-child strong { color: var(--saas_dashboard-color-1); font-size: 26px; }
 .scene-indicators .scene-focus-grid { grid-template-columns: repeat(3, 1fr) !important; }
 .scene-focus-grid small { margin-right: 8px; color: var(--saas_dashboard-color-1); }
 .scene-comparison { margin-top: 16px; overflow-x: auto; }

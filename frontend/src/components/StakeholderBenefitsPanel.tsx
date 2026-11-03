@@ -1,64 +1,36 @@
 import { InputNumber, Tag } from 'antd'
 import { UsersRound } from 'lucide-react'
-import { useState } from 'react'
-
-const groups = [
-  { key: 'generation', label: '发电主体', interest: '提高投资回报', metric: '收益率', unit: '%', direction: 'higher' },
-  { key: 'grid', label: '电网主体', interest: '保障运营收益', metric: '净利润', unit: '万元', direction: 'higher' },
-  { key: 'user', label: '用户主体', interest: '降低用电成本', metric: '用电成本', unit: '元/kWh', direction: 'lower' },
-  { key: 'storage', label: '储能主体', interest: '提高储能回报', metric: '收益率', unit: '%', direction: 'higher' },
-] as const
+import { useImperativeHandle, useState, type Ref } from 'react'
+import { stakeholderGroups, stakeholderStorageKey, storedStakeholderBenefits, type BenefitValues } from '../stakeholderBenefits'
 
 type BenefitField = 'target' | 'baseline' | 'current'
-type BenefitLevels = Record<BenefitField, number | null>
-type BenefitValues = Record<string, BenefitLevels>
-const storageKey = 'yuanwanghechu-stakeholder-benefits-v1'
-
-function emptyValues(): BenefitValues {
-  return Object.fromEntries(groups.map(({ key }) => [key, { target: null, baseline: null, current: null }]))
-}
-
-function storedValues(sceneId: string): BenefitValues {
-  const values = emptyValues()
-  try {
-    const saved: unknown = JSON.parse(localStorage.getItem(storageKey) ?? '{}')
-    if (!saved || typeof saved !== 'object' || Array.isArray(saved)) return values
-    const scene = (saved as Record<string, unknown>)[sceneId]
-    if (!scene || typeof scene !== 'object' || Array.isArray(scene)) return values
-    for (const group of groups) {
-      const row = (scene as Record<string, unknown>)[group.key]
-      if (!row || typeof row !== 'object' || Array.isArray(row)) continue
-      for (const field of ['target', 'baseline', 'current'] as const) {
-        const value = (row as Record<string, unknown>)[field]
-        if (typeof value === 'number' && Number.isFinite(value) && (group.key !== 'user' || value >= 0)) values[group.key][field] = value
-      }
-    }
-  } catch { return values }
-  return values
-}
 
 function saveValues(sceneId: string, values: BenefitValues) {
   try {
-    const parsed: unknown = JSON.parse(localStorage.getItem(storageKey) ?? '{}')
+    const parsed: unknown = JSON.parse(localStorage.getItem(stakeholderStorageKey) ?? '{}')
     const saved = parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {}
-    localStorage.setItem(storageKey, JSON.stringify({ ...saved, [sceneId]: values }))
+    localStorage.setItem(stakeholderStorageKey, JSON.stringify({ ...saved, [sceneId]: values }))
   } catch { /* Keep edits in memory when browser storage is unavailable. */ }
 }
 
-export function StakeholderBenefitsPanel({ sceneId }: { sceneId: string }) {
-  const [values, setValues] = useState(() => storedValues(sceneId))
+export type StakeholderBenefitsPanelHandle = { updateCurrent: (group: string, value: number | null) => void }
+
+export function StakeholderBenefitsPanel({ sceneId, onChange, ref }: { sceneId: string; onChange?: () => void; ref?: Ref<StakeholderBenefitsPanelHandle> }) {
+  const [values, setValues] = useState(() => storedStakeholderBenefits(sceneId))
   const update = (group: string, field: BenefitField, value: number | null) => {
     const next = { ...values, [group]: { ...values[group], [field]: value } }
     setValues(next)
     saveValues(sceneId, next)
+    onChange?.()
   }
-  const complete = groups.filter(({ key }) => values[key].baseline !== null && values[key].current !== null).length
+  useImperativeHandle(ref, () => ({ updateCurrent: (group, value) => update(group, 'current', value) }))
+  const complete = stakeholderGroups.filter(({ key }) => values[key].baseline !== null && values[key].current !== null).length
 
   return <section className="scene-panel stakeholder-benefits-panel">
-    <div className="scene-panel-title"><div><UsersRound size={18} /><h3>主体利益诉求量化</h3></div><span>{complete} / {groups.length} 类已量化</span></div>
+    <div className="scene-panel-title"><div><UsersRound size={18} /><h3>主体利益诉求量化</h3></div><span>{complete} / {stakeholderGroups.length} 类已量化</span></div>
     <div className="stakeholder-benefits-scroll"><div className="stakeholder-benefits-table">
       <div className="stakeholder-benefits-head"><span>主体</span><span>利益诉求 / 指标</span><span>目标值</span><span>基线水平</span><span>当前水平</span><span>相对基线</span></div>
-      {groups.map((group) => {
+      {stakeholderGroups.map((group) => {
         const row = values[group.key]
         const delta = row.baseline !== null && row.current !== null ? Number((row.current - row.baseline).toFixed(2)) : null
         const benefits = delta !== null && (group.direction === 'higher' ? delta > 0 : delta < 0)

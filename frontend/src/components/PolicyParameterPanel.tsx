@@ -5,47 +5,51 @@ import { customPolicyTemplate as customTemplate, optimizedPolicyTemplate, policy
 
 export type PolicyParameterPanelHandle = { applyRecommendation: (values: PolicyValues) => void }
 
-export function PolicyParameterPanel({ sceneId, ref }: { sceneId: string; ref?: Ref<PolicyParameterPanelHandle> }) {
+export function PolicyParameterPanel({ sceneId, ref, onChange }: { sceneId: string; ref?: Ref<PolicyParameterPanelHandle>; onChange?: () => void }) {
   const [values, setValues] = useState(() => storedPolicyValues(sceneId))
   const [selectedTemplate, setSelectedTemplate] = useState(() => storedPolicyTemplate(sceneId))
+  const persist = (next: PolicyValues, source?: string) => {
+    savePolicyValues(sceneId, next, source)
+    onChange?.()
+  }
   useImperativeHandle(ref, () => ({
     applyRecommendation(next) {
       setValues(next)
       setSelectedTemplate(optimizedPolicyTemplate)
-      savePolicyValues(sceneId, next, optimizedPolicyTemplate)
+      persist(next, optimizedPolicyTemplate)
     },
-  }), [sceneId])
+  }))
   const update = (key: string, value: number | string) => {
     const next = { ...values, [key]: value }
     setValues(next)
     setSelectedTemplate(customTemplate)
-    savePolicyValues(sceneId, next)
+    persist(next)
   }
   const resetCategory = (category: PolicyCategory) => {
     const next = { ...values, ...Object.fromEntries(category.fields.map((field) =>
       [field.key, 'options' in field ? field.options[0] : 0])) }
     setValues(next)
     setSelectedTemplate(customTemplate)
-    savePolicyValues(sceneId, next)
+    persist(next)
   }
   const resetAll = () => {
     const next = policyDefaults()
     setValues(next)
     setSelectedTemplate(customTemplate)
-    savePolicyValues(sceneId, next)
+    persist(next)
   }
   const loadTemplate = (name: string) => {
     if (name === customTemplate) {
       const next = policyDefaults()
       setValues(next)
       setSelectedTemplate(customTemplate)
-      savePolicyValues(sceneId, next)
+      persist(next)
       return
     }
     const next = { ...policyDefaults(), ...templates[name] }
     setValues(next)
     setSelectedTemplate(name)
-    savePolicyValues(sceneId, next, name)
+    persist(next, name)
   }
 
   return <section className="scene-panel policy-parameter-panel">
