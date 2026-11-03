@@ -161,6 +161,7 @@
 .game-mode-row > div:last-child { display: grid; gap: 5px; padding: 12px 14px; border: 1px solid var(--saas_dashboard-color-3); border-radius: 5px; color: #657b8f; font-size: 12px; }
 .game-mode-row > div:last-child strong { color: var(--saas_dashboard-color-5); }
 .game-payoff-caption { margin: 12px 0 5px; color: #7c8f9d; font-size: 11px; }
+.game-period-switch { margin: 9px 0 12px; }
 .game-payoff-scroll { overflow-x: auto; }
 .game-payoff-table { min-width: 760px; }
 .game-payoff-head, .game-payoff-row { display: grid; grid-template-columns: minmax(150px, 1.3fr) repeat(3, minmax(145px, 1fr)); gap: 18px; align-items: center; }
@@ -182,6 +183,16 @@
 .game-equilibrium-actors span { color: #62798b; }
 .game-equilibrium-actors b { color: var(--saas_dashboard-color-1); font-size: 16px; }
 .game-equilibrium-chart { height: 275px; }
+.conflict-empty { margin: 24px 0 6px; color: #74899b; font-size: 12px; }
+.conflict-summary { margin-top: 16px; color: var(--saas_dashboard-color-5); font-size: 13px; font-weight: 600; }
+.conflict-equilibrium-select { display: flex; align-items: center; gap: 18px; margin-top: 14px; color: #70849b; font-size: 12px; }
+.conflict-equilibrium-select label { display: flex; align-items: center; gap: 9px; }
+.conflict-equilibrium-select .ant-select { min-width: 120px; }
+.conflict-chart { height: 290px; margin: 12px 0 6px; }
+.conflict-list > div { display: flex; align-items: center; gap: 15px; min-height: 39px; padding: 8px 0; border-top: 1px solid #edf1f5; color: #5f7385; font-size: 12px; }
+.conflict-list strong { min-width: 180px; color: var(--saas_dashboard-color-5); font-weight: 600; }
+.conflict-list .ant-tag { margin-left: auto; }
+.conflict-footnote { margin-top: 11px; color: #8494a3; font-size: 11px; }
 .utility-heading { max-width: 1520px; margin: 0 auto 20px; display: flex; align-items: center; justify-content: space-between; gap: 14px; }
 .utility-heading span { color: #73879a; font-size: 11px; }.utility-heading h1 { margin: 3px 0 0; font-size: 20px; }
 

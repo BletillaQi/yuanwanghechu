@@ -2,6 +2,11 @@ export type ActorPayoff = { outside: number; inside: number; synergy: number }
 export type Equilibrium = { strategies: boolean[]; payoffs: number[] }
 export type Trajectory = { rounds: boolean[][]; status: '收敛' | '循环' | '达到轮次上限' }
 
+export function participationGap(actors: ActorPayoff[], strategies: boolean[], index: number): number {
+  const others = strategies.filter(Boolean).length - Number(strategies[index])
+  return Math.max(0, actors[index].outside - actors[index].inside - actors[index].synergy * others)
+}
+
 function payoff(actors: ActorPayoff[], strategies: boolean[], index: number): number {
   if (!strategies[index]) return actors[index].outside
   return actors[index].inside + actors[index].synergy * (strategies.filter(Boolean).length - 1)
