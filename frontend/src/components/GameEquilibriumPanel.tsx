@@ -7,6 +7,7 @@ import { participationGap, solvePureEquilibria, traceBestResponses, type ActorPa
 type DraftPayoff = Record<keyof ActorPayoff, number | null>
 type Draft = Record<string, DraftPayoff>
 type Result = { signature: string; before: Equilibrium[]; after: Equilibrium[]; trajectory: Trajectory }
+export type ConflictComparison = { actor: string; before: number; after: number }[]
 const storageKey = 'yuanwanghechu-game-payoffs-v1'
 const baselineStorageKey = 'yuanwanghechu-game-baseline-payoffs-v1'
 const fields = [
@@ -42,7 +43,7 @@ function saveDraft(sceneId: string, draft: Draft, key = storageKey) {
   } catch { /* Keep edits in memory when browser storage is unavailable. */ }
 }
 
-export function GameEquilibriumPanel({ sceneId, actors }: { sceneId: string; actors: string[] }) {
+export function GameEquilibriumPanel({ sceneId, actors, onComparisonChange }: { sceneId: string; actors: string[]; onComparisonChange?: (value: ConflictComparison | null) => void }) {
   const [draft, setDraft] = useState(() => storedDraft(sceneId, actors))
   const [baseline, setBaseline] = useState(() => storedDraft(sceneId, actors, baselineStorageKey))
   const [phase, setPhase] = useState<'before' | 'after'>('before')
@@ -59,15 +60,26 @@ export function GameEquilibriumPanel({ sceneId, actors }: { sceneId: string; act
     const next = { ...current, [actor]: { ...current[actor], [field]: value } }
     if (phase === 'before') { setBaseline(next); saveDraft(sceneId, next, baselineStorageKey) }
     else { setDraft(next); saveDraft(sceneId, next) }
+    onComparisonChange?.(null)
+  }
+  const publishComparison = (before: Equilibrium | undefined, after: Equilibrium | undefined, beforePayoffs: ActorPayoff[], payoffs: ActorPayoff[]) => {
+    onComparisonChange?.(before && after ? actors.map((actor, index) => ({
+      actor,
+      before: participationGap(beforePayoffs, before.strategies, index),
+      after: participationGap(payoffs, after.strategies, index),
+    })) : null)
   }
   const run = () => {
-    if (missing.length) { setShowMissing(true); setPhase(missing[0].startsWith('政策前') ? 'before' : 'after'); return }
+    if (missing.length) { setShowMissing(true); setPhase(missing[0].startsWith('政策前') ? 'before' : 'after'); onComparisonChange?.(null); return }
     setShowMissing(false)
     setSelectedBefore(0)
     setSelectedAfter(0)
     const beforePayoffs = actors.map((actor) => baseline[actor] as ActorPayoff)
     const payoffs = actors.map((actor) => draft[actor] as ActorPayoff)
-    setLastRun({ signature, before: solvePureEquilibria(beforePayoffs), after: solvePureEquilibria(payoffs), trajectory: traceBestResponses(payoffs) })
+    const before = solvePureEquilibria(beforePayoffs)
+    const after = solvePureEquilibria(payoffs)
+    setLastRun({ signature, before, after, trajectory: traceBestResponses(payoffs) })
+    publishComparison(before[0], after[0], beforePayoffs, payoffs)
   }
   const equilibrium = result?.after[selectedAfter]
   const beforeEquilibrium = result?.before[selectedBefore]
@@ -118,7 +130,7 @@ export function GameEquilibriumPanel({ sceneId, actors }: { sceneId: string; act
     </div></div>
     {showMissing && missing.length > 0 && <div className="game-payoff-validation" role="alert">请补齐：{missing.join('、')}</div>}
     {result && <div className="game-equilibrium-result" role="status">
-      <div className="game-result-heading"><strong>政策后纯策略纳什均衡</strong><span>{result.after.length} 组</span>{result.after.length > 1 && <Select aria-label="选择政策后均衡结果" value={selectedAfter} options={result.after.map((_, index) => ({ value: index, label: `均衡 ${index + 1}` }))} onChange={setSelectedAfter} />}</div>
+      <div className="game-result-heading"><strong>政策后纯策略纳什均衡</strong><span>{result.after.length} 组</span>{result.after.length > 1 && <Select aria-label="选择政策后均衡结果" value={selectedAfter} options={result.after.map((_, index) => ({ value: index, label: `均衡 ${index + 1}` }))} onChange={(index) => { setSelectedAfter(index); publishComparison(beforeEquilibrium, result.after[index], actors.map((name) => baseline[name] as ActorPayoff), actors.map((name) => draft[name] as ActorPayoff)) }} />}</div>
       {equilibrium ? <div className="game-equilibrium-actors">{actors.map((actor, index) => <div key={actor}><strong>{actor}</strong><span>{equilibrium.strategies[index] ? '参与' : '不参与'}</span><b>{Number(equilibrium.payoffs[index].toFixed(2))} 分</b></div>)}</div> : <p>未找到纯策略纳什均衡</p>}
       <div className="game-result-heading"><strong>最佳响应迭代</strong><span>{trajectory?.status} · {trajectory ? trajectory.rounds.length - 1 : 0} 轮</span></div>
       {chartOption && <div className="game-equilibrium-chart"><ReactECharts option={chartOption} style={{ height: '100%', width: '100%' }} /></div>}
@@ -131,7 +143,7 @@ export function GameEquilibriumPanel({ sceneId, actors }: { sceneId: string; act
       <div className="conflict-summary">{hotspots.length === 0 ? '两种状态均未出现主体参与收益缺口。' :
         `原有 ${originalCount} 处参与收益冲突，${resolvedCount} 处消解，${improvedCount} 处缓解${newCount ? `，新增 ${newCount} 处` : ''}。`}</div>
       {(result.before.length > 1 || result.after.length > 1) && <div className="conflict-equilibrium-select">
-        <label>政策前均衡 <Select value={selectedBefore} aria-label="选择政策前均衡结果" options={result.before.map((_, index) => ({ value: index, label: `均衡 ${index + 1}` }))} onChange={setSelectedBefore} /></label>
+        <label>政策前均衡 <Select value={selectedBefore} aria-label="选择政策前均衡结果" options={result.before.map((_, index) => ({ value: index, label: `均衡 ${index + 1}` }))} onChange={(index) => { setSelectedBefore(index); publishComparison(result.before[index], equilibrium, actors.map((name) => baseline[name] as ActorPayoff), actors.map((name) => draft[name] as ActorPayoff)) }} /></label>
         <span>政策后均衡与上方推演结果保持一致</span>
       </div>}
       <div className="conflict-chart"><ReactECharts option={bubbleOption} style={{ width: '100%', height: '100%' }} /></div>

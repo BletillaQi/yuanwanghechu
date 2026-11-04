@@ -10,7 +10,7 @@ import { PolicyOptimizationPanel } from '../components/PolicyOptimizationPanel'
 import { StakeholderBenefitsPanel, type StakeholderBenefitsPanelHandle } from '../components/StakeholderBenefitsPanel'
 import { IncentiveCompatibilityPanel } from '../components/IncentiveCompatibilityPanel'
 import { LoadResponsePanel } from '../components/LoadResponsePanel'
-import { GameEquilibriumPanel } from '../components/GameEquilibriumPanel'
+import { GameEquilibriumPanel, type ConflictComparison } from '../components/GameEquilibriumPanel'
 import { RunningDataOverview } from './RunningDataOverview'
 import { evaluationDimensions, scenarios } from '../data'
 import { scenarioDashboardData, type DashboardTask } from '../dashboardData'
@@ -40,6 +40,7 @@ export function SceneWorkspacePage() {
   const [selectedPolicies, setSelectedPolicies] = useState<Record<string, string[]>>({})
   const [precheckRevision, setPrecheckRevision] = useState(0)
   const [evaluationAttemptSceneId, setEvaluationAttemptSceneId] = useState<string | null>(null)
+  const [conflictComparisons, setConflictComparisons] = useState<Record<string, ConflictComparison | null>>({})
   const policyPanelRef = useRef<PolicyParameterPanelHandle>(null)
   const stakeholderPanelRef = useRef<StakeholderBenefitsPanelHandle>(null)
   const scene = [...scenarios, ...customScenes].find((item) => item.id === sceneId)
@@ -56,6 +57,10 @@ export function SceneWorkspacePage() {
   const profile = sceneProfiles[scene.id]
   const Icon = 'icon' in scene ? scene.icon : FileSpreadsheet
   const currentPolicies = selectedPolicies[scene.id] ?? []
+  const conflictComparison = conflictComparisons[scene.id]
+  const conflictHotspots = conflictComparison?.filter(({ before, after }) => before > 0 || after > 0)
+  const beforeConflictCount = conflictComparison?.filter(({ before }) => before > 0).length
+  const afterConflictCount = conflictComparison?.filter(({ after }) => after > 0).length
   const radarOption = {
     radar: { radius: '62%', center: ['50%', '51%'], indicator: evaluationDimensions.map((name) => ({ name, max: 100 })),
       splitNumber: 4, splitArea: { areaStyle: { color: ['#f8fafc', '#fff'] } }, axisLine: { lineStyle: { color: '#e0e7ff' } }, splitLine: { lineStyle: { color: '#e0e7ff' } } },
@@ -100,7 +105,35 @@ export function SceneWorkspacePage() {
       <section id="evaluation-comparison" className="evaluation-flow-group" aria-labelledby="evaluation-comparison-heading">
         <div className="scene-flow-heading"><span>02</span><h3 id="evaluation-comparison-heading">政策前后与方案对比</h3></div>
         <div className="evaluation-flow-content">
-          <section className="scene-panel"><div className="scene-panel-title"><div><ChartNoAxesCombined size={18} /><h3>政策实施前后</h3></div><span>同口径对照</span></div><div className="scene-comparison"><div><strong>评价指标</strong><strong>基准方案</strong><strong>政策方案</strong><strong>变化量</strong></div>{(profile?.indicators ?? []).map((item) => <div key={item}><span>{item}</span><span>--</span><span>--</span><span>--</span></div>)}{!profile && <Empty description="暂无可对比的场景指标" />}</div></section>
+          <section className="comparison-board" aria-label="政策实施前后对比看板">
+            <div className="scene-panel-title"><div><ChartNoAxesCombined size={18} /><h3>政策实施前后对比看板</h3></div><span>同口径对照</span></div>
+            <div className="comparison-board-columns">
+              <section className="scene-panel comparison-board-column" aria-label="政策前状态">
+                <h4>政策前 <small>初始状态</small></h4>
+                <div className="comparison-board-score"><span>综合效能得分</span><strong>-- <small>/ 100</small></strong></div>
+                <div className="comparison-board-metrics"><h5>八维效能指标</h5>{evaluationDimensions.map((item) => <div key={item}><span>{item}</span><strong>--</strong></div>)}</div>
+                <div className="comparison-board-conflicts"><h5>原始冲突热点 <span>{beforeConflictCount === undefined ? '--' : `${beforeConflictCount} 处`}</span></h5>
+                  {conflictHotspots?.filter(({ before }) => before > 0).map(({ actor, before }) => <div key={actor}><span>{actor}</span><strong>{Number(before.toFixed(2))} 分</strong></div>)}
+                </div>
+              </section>
+              <section className="scene-panel comparison-board-column comparison-board-delta" aria-label="指标变化量">
+                <h4>变化量 <small>Δ 政策后 − 政策前</small></h4>
+                <div className="comparison-board-score"><span>综合效能 Δ</span><strong>--</strong></div>
+                <div className="comparison-board-metrics"><h5>八维效能 Δ</h5>{evaluationDimensions.map((item) => <div key={item}><span>{item}</span><strong>--</strong></div>)}</div>
+                <div className="comparison-board-conflicts"><h5>冲突热点变化 <span>{beforeConflictCount === undefined || afterConflictCount === undefined ? '--' : `${afterConflictCount - beforeConflictCount > 0 ? '+' : ''}${afterConflictCount - beforeConflictCount} 处`}</span></h5>
+                  {conflictComparison && <div><span>已消解</span><strong>{conflictComparison.filter(({ before, after }) => before > 0 && after === 0).length} 处</strong></div>}
+                </div>
+              </section>
+              <section className="scene-panel comparison-board-column" aria-label="政策后状态">
+                <h4>政策后 <small>实施状态</small></h4>
+                <div className="comparison-board-score"><span>综合效能得分</span><strong>-- <small>/ 100</small></strong></div>
+                <div className="comparison-board-metrics"><h5>八维效能指标</h5>{evaluationDimensions.map((item) => <div key={item}><span>{item}</span><strong>--</strong></div>)}</div>
+                <div className="comparison-board-conflicts"><h5>消解后冲突态势 <span>{afterConflictCount === undefined ? '--' : `${afterConflictCount} 处待处理`}</span></h5>
+                  {conflictHotspots?.map(({ actor, before, after }) => <div key={actor}><span>{actor}</span><Tag color={after === 0 ? 'success' : before === 0 ? 'error' : 'warning'}>{after === 0 ? '已消解' : before === 0 ? '新增' : '仍存在'}</Tag></div>)}
+                </div>
+              </section>
+            </div>
+          </section>
           <section className="scene-panel"><div className="scene-panel-title"><div><ClipboardList size={18} /><h3>方案比选结论</h3></div></div><Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="暂无方案对比结果" /></section>
         </div>
       </section>
@@ -134,7 +167,7 @@ export function SceneWorkspacePage() {
       <section id="policy-game" className="policy-flow-group" aria-labelledby="policy-game-heading">
         <div className="scene-flow-heading"><span>03</span><h3 id="policy-game-heading">均衡与冲突</h3></div>
         <div className="policy-flow-content">
-          <GameEquilibriumPanel key={scene.id} sceneId={scene.id} actors={profile?.actors ?? ['发电主体', '电网主体', '用户主体', '储能主体']} />
+          <GameEquilibriumPanel key={scene.id} sceneId={scene.id} actors={profile?.actors ?? ['发电主体', '电网主体', '用户主体', '储能主体']} onComparisonChange={(value) => setConflictComparisons((current) => ({ ...current, [scene.id]: value }))} />
         </div>
       </section>
     </div>}
