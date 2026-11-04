@@ -7,7 +7,7 @@ import { participationGap, solvePureEquilibria, traceBestResponses, type ActorPa
 type DraftPayoff = Record<keyof ActorPayoff, number | null>
 type Draft = Record<string, DraftPayoff>
 type Result = { signature: string; before: Equilibrium[]; after: Equilibrium[]; trajectory: Trajectory }
-export type ConflictComparison = { actor: string; before: number; after: number }[]
+export type ConflictComparison = { actor: string; before: number; after: number; beforePayoff: number; afterPayoff: number }[]
 const storageKey = 'yuanwanghechu-game-payoffs-v1'
 const baselineStorageKey = 'yuanwanghechu-game-baseline-payoffs-v1'
 const fields = [
@@ -67,6 +67,8 @@ export function GameEquilibriumPanel({ sceneId, actors, onComparisonChange }: { 
       actor,
       before: participationGap(beforePayoffs, before.strategies, index),
       after: participationGap(payoffs, after.strategies, index),
+      beforePayoff: before.payoffs[index],
+      afterPayoff: after.payoffs[index],
     })) : null)
   }
   const run = () => {

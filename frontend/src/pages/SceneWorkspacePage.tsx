@@ -32,6 +32,12 @@ const columns: ColumnsType<DashboardTask> = [
   { title: '更新时间', dataIndex: 'updated' },
 ]
 
+function formatPayoff(value: number) { return String(Number(value.toFixed(2))) }
+function formatPayoffDelta(value: number) {
+  const rounded = Number(value.toFixed(2))
+  return `${rounded > 0 ? '+' : ''}${rounded}`
+}
+
 export function SceneWorkspacePage() {
   const { sceneId, section } = useParams()
   const { hash } = useLocation()
@@ -58,6 +64,9 @@ export function SceneWorkspacePage() {
   const Icon = 'icon' in scene ? scene.icon : FileSpreadsheet
   const currentPolicies = selectedPolicies[scene.id] ?? []
   const conflictComparison = conflictComparisons[scene.id]
+  const comparisonActors = profile?.actors ?? ['发电主体', '电网主体', '用户主体', '储能主体']
+  const payoffRows = comparisonActors.map((actor) => conflictComparison?.find((item) => item.actor === actor))
+  const worsenedPayoffs = conflictComparison?.filter(({ beforePayoff, afterPayoff }) => afterPayoff < beforePayoff - 1e-9).length
   const conflictHotspots = conflictComparison?.filter(({ before, after }) => before > 0 || after > 0)
   const beforeConflictCount = conflictComparison?.filter(({ before }) => before > 0).length
   const afterConflictCount = conflictComparison?.filter(({ after }) => after > 0).length
@@ -65,6 +74,18 @@ export function SceneWorkspacePage() {
     radar: { radius: '62%', center: ['50%', '51%'], indicator: evaluationDimensions.map((name) => ({ name, max: 100 })),
       splitNumber: 4, splitArea: { areaStyle: { color: ['#f8fafc', '#fff'] } }, axisLine: { lineStyle: { color: '#e0e7ff' } }, splitLine: { lineStyle: { color: '#e0e7ff' } } },
     series: [{ type: 'radar', data: [] }],
+  }
+  const payoffChartOption = {
+    animationDuration: 250,
+    tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' }, valueFormatter: (value: number) => `${formatPayoff(value)} 分` },
+    legend: { top: 0, right: 10 },
+    grid: { left: 12, right: 16, top: 47, bottom: 12, containLabel: true },
+    xAxis: { type: 'category', data: comparisonActors, axisLabel: { interval: 0, width: 110, overflow: 'truncate' } },
+    yAxis: { type: 'value', name: '相对效用分' },
+    series: [
+      { name: '政策前', type: 'bar', barMaxWidth: 34, itemStyle: { color: '#6676d6' }, data: payoffRows.map((row) => row?.beforePayoff ?? null) },
+      { name: '政策后', type: 'bar', barMaxWidth: 34, itemStyle: { color: '#178777' }, data: payoffRows.map((row) => row?.afterPayoff ?? null) },
+    ],
   }
 
   return <div className="scene-workspace">
@@ -85,7 +106,7 @@ export function SceneWorkspacePage() {
       <div className="scene-section-heading"><div><span>协同治理评估</span><h2>效能评估与对比</h2></div><span className="scene-section-meta">八维指标体系</span></div>
       <nav className="scene-flow-nav evaluation-flow-nav" aria-label="效能评估与对比分区">
         <a href="#evaluation-assessment"><small>01</small><span><strong>单方案效能评估</strong><span>综合评分 · 诊断结论 · 评价维度</span></span></a>
-        <a href="#evaluation-comparison"><small>02</small><span><strong>政策前后与方案对比</strong><span>政策实施前后 · 方案比选结论</span></span></a>
+        <a href="#evaluation-comparison"><small>02</small><span><strong>政策前后与方案对比</strong><span>实施效果 · 主体收益 · 方案比选</span></span></a>
       </nav>
       <section id="evaluation-assessment" className="evaluation-flow-group" aria-labelledby="evaluation-assessment-heading">
         <div className="evaluation-assessment-header">
@@ -134,6 +155,23 @@ export function SceneWorkspacePage() {
               </section>
             </div>
           </section>
+          <section className="scene-panel payoff-comparison-panel" aria-label="各主体收益变化对比">
+            <div className="scene-panel-title"><div><ChartNoAxesCombined size={18} /><h3>各主体收益变化对比</h3></div><span>均衡下相对效用分</span></div>
+            <div className="payoff-comparison-chart" aria-label="各主体政策前后收益柱状图">
+              {conflictComparison ? <ReactECharts option={payoffChartOption} notMerge style={{ height: 290, width: '100%' }} /> : <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="暂无收益对比结果" />}
+            </div>
+            <div className="payoff-comparison-scroll"><table className="payoff-comparison-table">
+              <thead><tr><th scope="col">参与主体</th><th scope="col">政策前收益</th><th scope="col">政策后收益</th><th scope="col">Δ 收益</th><th scope="col">变化状态</th></tr></thead>
+              <tbody>{comparisonActors.map((actor, index) => {
+                const row = payoffRows[index]
+                const delta = row ? row.afterPayoff - row.beforePayoff : null
+                return <tr key={actor}><th scope="row">{actor}</th><td>{row ? formatPayoff(row.beforePayoff) : '--'}</td><td>{row ? formatPayoff(row.afterPayoff) : '--'}</td>
+                  <td className={delta === null ? '' : delta < -1e-9 ? 'payoff-negative' : delta > 1e-9 ? 'payoff-positive' : ''}>{delta === null ? '--' : formatPayoffDelta(delta)}</td>
+                  <td>{delta === null ? '--' : <Tag color={delta < -1e-9 ? 'error' : delta > 1e-9 ? 'success' : 'default'}>{delta < -1e-9 ? '恶化' : delta > 1e-9 ? '改善' : '不变'}</Tag>}</td></tr>
+              })}</tbody>
+            </table></div>
+            {worsenedPayoffs !== undefined && <div className="payoff-comparison-summary" role="status">{worsenedPayoffs === 0 ? '所有主体收益均未恶化' : `${worsenedPayoffs} 个主体收益下降，未达到全部主体不恶化目标`}</div>}
+          </section>
           <section className="scene-panel"><div className="scene-panel-title"><div><ClipboardList size={18} /><h3>方案比选结论</h3></div></div><Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="暂无方案对比结果" /></section>
         </div>
       </section>
@@ -167,7 +205,7 @@ export function SceneWorkspacePage() {
       <section id="policy-game" className="policy-flow-group" aria-labelledby="policy-game-heading">
         <div className="scene-flow-heading"><span>03</span><h3 id="policy-game-heading">均衡与冲突</h3></div>
         <div className="policy-flow-content">
-          <GameEquilibriumPanel key={scene.id} sceneId={scene.id} actors={profile?.actors ?? ['发电主体', '电网主体', '用户主体', '储能主体']} onComparisonChange={(value) => setConflictComparisons((current) => ({ ...current, [scene.id]: value }))} />
+          <GameEquilibriumPanel key={scene.id} sceneId={scene.id} actors={comparisonActors} onComparisonChange={(value) => setConflictComparisons((current) => ({ ...current, [scene.id]: value }))} />
         </div>
       </section>
     </div>}

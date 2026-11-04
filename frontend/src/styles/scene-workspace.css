@@ -181,6 +181,18 @@
 .comparison-board-conflicts { margin-top: 17px; padding-top: 15px; border-top: 1px solid var(--saas_dashboard-color-3); }
 .comparison-board-conflicts .ant-tag { margin-right: 0; }
 .comparison-board-delta { background: #f9fbff; }
+.payoff-comparison-chart { min-height: 290px; margin-top: 15px; border-bottom: 1px solid #e9eef4; }
+.payoff-comparison-chart > .ant-empty { margin: 0; padding-top: 82px; }
+.payoff-comparison-scroll { margin-top: 15px; overflow-x: auto; }
+.payoff-comparison-table { width: 100%; min-width: 650px; border-collapse: collapse; table-layout: fixed; }
+.payoff-comparison-table th, .payoff-comparison-table td { padding: 12px 14px; border-bottom: 1px solid #e9eef4; color: #526a7c; font-size: 12px; text-align: right; }
+.payoff-comparison-table thead th { background: var(--saas_dashboard-color-4); color: var(--saas_dashboard-color-5); font-weight: 600; }
+.payoff-comparison-table th:first-child { width: 28%; text-align: left; }
+.payoff-comparison-table tbody th { color: var(--saas_dashboard-color-5); font-weight: 600; }
+.payoff-comparison-table td.payoff-positive { color: #16805e; font-weight: 700; }
+.payoff-comparison-table td.payoff-negative { color: #c44747; font-weight: 700; }
+.payoff-comparison-table .ant-tag { margin-right: 0; }
+.payoff-comparison-summary { margin-top: 14px; color: #526a7c; font-size: 12px; font-weight: 600; text-align: right; }
 @media (max-width: 1050px) { .comparison-board-columns { grid-template-columns: 1fr; } }
 .scene-panel > .ant-empty { margin: 38px auto; }
 .scene-engine-grid { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, .75fr); gap: 17px; }
