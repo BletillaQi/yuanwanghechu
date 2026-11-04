@@ -1,7 +1,7 @@
 import { Button, Checkbox, Empty, Progress, Table, Tag } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
 import ReactECharts from 'echarts-for-react'
-import { ArrowRight, ChartNoAxesCombined, ClipboardList, FileSpreadsheet, FileText, History, LayoutDashboard, MapPin, Play, Plus, SlidersHorizontal } from 'lucide-react'
+import { ArrowRight, ChartNoAxesCombined, ClipboardList, FileSpreadsheet, FileText, GitBranch, History, LayoutDashboard, MapPin, Play, Plus, SlidersHorizontal } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { NavLink, Navigate, useLocation, useNavigate, useOutletContext, useParams } from 'react-router-dom'
 import { ScenarioOverviewStrip } from '../components/ScenarioOverviewStrip'
@@ -11,11 +11,14 @@ import { StakeholderBenefitsPanel, type StakeholderBenefitsPanelHandle } from '.
 import { IncentiveCompatibilityPanel } from '../components/IncentiveCompatibilityPanel'
 import { LoadResponsePanel } from '../components/LoadResponsePanel'
 import { GameEquilibriumPanel, type ConflictComparison } from '../components/GameEquilibriumPanel'
+import { CausalTracePanel, type CausalTraceSnapshot } from '../components/CausalTracePanel'
+import { saveCausalTrace, storedCausalTrace } from '../causalTrace'
 import { RunningDataOverview } from './RunningDataOverview'
 import { evaluationDimensions, scenarios } from '../data'
 import { scenarioDashboardData, type DashboardTask } from '../dashboardData'
 import type { PrototypeContext } from '../prototypeScenes'
 import { sceneProfiles } from '../sceneProfiles'
+import { storedPolicyTemplate, storedPolicyValues } from '../policyParameters'
 
 const sections = [
   { id: 'data', label: '运行数据总览', icon: LayoutDashboard },
@@ -47,6 +50,8 @@ export function SceneWorkspacePage() {
   const [precheckRevision, setPrecheckRevision] = useState(0)
   const [evaluationAttemptSceneId, setEvaluationAttemptSceneId] = useState<string | null>(null)
   const [conflictComparisons, setConflictComparisons] = useState<Record<string, ConflictComparison | null>>({})
+  const [traceSnapshots, setTraceSnapshots] = useState<Record<string, CausalTraceSnapshot | null>>({})
+  const [openTraceSceneId, setOpenTraceSceneId] = useState<string | null>(null)
   const policyPanelRef = useRef<PolicyParameterPanelHandle>(null)
   const stakeholderPanelRef = useRef<StakeholderBenefitsPanelHandle>(null)
   const scene = [...scenarios, ...customScenes].find((item) => item.id === sceneId)
@@ -60,6 +65,7 @@ export function SceneWorkspacePage() {
   if (!sections.some((item) => item.id === section)) return <Navigate to="/scenes/offshore/data" replace />
 
   const dashboard = scenarioDashboardData[scene.id]
+  const traceSnapshot = traceSnapshots[scene.id] ?? storedCausalTrace(scene.id)
   const profile = sceneProfiles[scene.id]
   const Icon = 'icon' in scene ? scene.icon : FileSpreadsheet
   const currentPolicies = selectedPolicies[scene.id] ?? []
@@ -202,11 +208,29 @@ export function SceneWorkspacePage() {
       <section id="policy-game" className="policy-flow-group" aria-labelledby="policy-game-heading">
         <div className="scene-flow-heading"><span>03</span><h3 id="policy-game-heading">均衡与冲突</h3></div>
         <div className="policy-flow-content">
-          <GameEquilibriumPanel key={scene.id} sceneId={scene.id} actors={comparisonActors} onComparisonChange={(value) => setConflictComparisons((current) => ({ ...current, [scene.id]: value }))} />
+          <GameEquilibriumPanel key={scene.id} sceneId={scene.id} actors={comparisonActors}
+            onComparisonChange={(value) => setConflictComparisons((current) => ({ ...current, [scene.id]: value }))}
+            onTraceChange={(game) => {
+              if (!game) return
+              const snapshot = { game, policy: storedPolicyValues(scene.id), template: storedPolicyTemplate(scene.id) }
+              saveCausalTrace(scene.id, snapshot)
+              setTraceSnapshots((current) => ({ ...current, [scene.id]: snapshot }))
+            }} />
         </div>
       </section>
     </div>}
 
-    {section === 'trace' && <div className="scene-section"><div className="scene-section-heading"><div><span>仿真过程与任务</span><h2>过程追溯</h2></div></div><section className="scene-panel"><div className="scene-panel-title"><div><History size={18} /><h3>近期仿真任务</h3></div><span>{dashboard?.tasks.length ?? 0} 项</span></div>{dashboard ? <Table columns={columns} dataSource={dashboard.tasks} pagination={false} scroll={{ x: 780 }} /> : <Empty description="暂无仿真任务" />}</section><section className="scene-panel"><div className="scene-panel-title"><div><ClipboardList size={18} /><h3>运行过程记录</h3></div></div><Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="暂无可追溯的运行记录" /></section></div>}
+    {section === 'trace' && <div className="scene-section">
+      <div className="scene-section-heading"><div><span>仿真过程与任务</span><h2>过程追溯</h2></div>
+        <Button icon={<GitBranch size={16} />} aria-expanded={openTraceSceneId === scene.id}
+          onClick={() => setOpenTraceSceneId((current) => current === scene.id ? null : scene.id)}>
+          {openTraceSceneId === scene.id ? '收起推演全链条' : '查看推演全链条'}
+        </Button>
+      </div>
+      {openTraceSceneId === scene.id && <CausalTracePanel snapshot={traceSnapshot}
+        policy={storedPolicyValues(scene.id)} template={storedPolicyTemplate(scene.id)} />}
+      <section className="scene-panel"><div className="scene-panel-title"><div><History size={18} /><h3>近期仿真任务</h3></div><span>{dashboard?.tasks.length ?? 0} 项</span></div>{dashboard ? <Table columns={columns} dataSource={dashboard.tasks} pagination={false} scroll={{ x: 780 }} /> : <Empty description="暂无仿真任务" />}</section>
+      <section className="scene-panel"><div className="scene-panel-title"><div><ClipboardList size={18} /><h3>运行过程记录</h3></div></div><Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="暂无可追溯的运行记录" /></section>
+    </div>}
   </div>
 }

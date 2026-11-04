@@ -85,6 +85,35 @@
 .scene-panel-title > div { display: flex; align-items: center; gap: 8px; color: var(--saas_dashboard-color-1); }
 .scene-panel-title h3 { margin: 0; color: var(--saas_dashboard-color-5); font-size: 15px; }
 .scene-panel-title > span { color: #8596a9; font-size: 11px; white-space: nowrap; }
+.causal-trace-list { list-style: none; margin: 18px 0 0; padding: 0; }
+.causal-trace-step { position: relative; display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 16px; padding-bottom: 24px; }
+.causal-trace-step:not(:last-child)::before { content: ''; position: absolute; left: 16px; top: 34px; bottom: 0; width: 1px; background: var(--saas_dashboard-color-3); }
+.causal-trace-number { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 5px; background: var(--saas_dashboard-color-3); color: var(--saas_dashboard-color-1); font-size: 12px; font-weight: 700; }
+.causal-trace-content { min-width: 0; padding: 3px 0 15px; border-bottom: 1px solid #edf1f5; }
+.causal-trace-step:last-child { padding-bottom: 0; }
+.causal-trace-step:last-child .causal-trace-content { padding-bottom: 0; border-bottom: 0; }
+.causal-trace-heading { display: flex; align-items: center; gap: 10px; }
+.causal-trace-heading h4 { margin: 0; color: var(--saas_dashboard-color-5); font-size: 14px; }
+.causal-trace-heading .ant-tag { margin: 0; }
+.causal-trace-content p { margin: 9px 0; color: #61778a; font-size: 12px; line-height: 1.6; }
+.causal-trace-content details { margin-top: 10px; }
+.causal-trace-content summary { cursor: pointer; color: var(--saas_dashboard-color-1); font-size: 12px; font-weight: 600; }
+.causal-policy-groups { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; margin-top: 12px; }
+.causal-policy-groups > div { display: grid; align-content: start; gap: 7px; min-width: 0; padding: 10px; background: var(--saas_dashboard-color-4); color: #61778a; font-size: 11px; }
+.causal-policy-groups strong { color: var(--saas_dashboard-color-5); font-size: 12px; }
+.causal-input-scroll { overflow-x: auto; margin-top: 12px; }
+.causal-input-scroll table { width: 100%; min-width: 900px; border-collapse: collapse; }
+.causal-input-scroll th, .causal-input-scroll td { padding: 9px 10px; border-bottom: 1px solid #edf1f5; text-align: right; font-size: 11px; }
+.causal-input-scroll th:first-child { text-align: left; }
+.causal-rounds { display: grid; max-height: 220px; overflow-y: auto; margin-top: 10px; }
+.causal-rounds > div { display: flex; gap: 18px; padding: 8px 0; border-bottom: 1px solid #edf1f5; color: #61778a; font-size: 12px; }
+.causal-rounds strong { flex: none; color: var(--saas_dashboard-color-5); }
+.causal-equilibrium-rows { display: grid; margin-top: 10px; }
+.causal-equilibrium-rows > div { display: grid; grid-template-columns: minmax(120px, 1fr) minmax(150px, 1fr) minmax(150px, 1fr); gap: 12px; padding: 9px 0; border-bottom: 1px solid #edf1f5; color: #61778a; font-size: 12px; }
+.causal-equilibrium-rows strong { color: var(--saas_dashboard-color-5); }
+.causal-output { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 16px; max-width: 520px; margin-top: 12px; color: #61778a; font-size: 12px; }
+.causal-output > div { display: flex; justify-content: space-between; gap: 16px; padding: 7px 0; border-top: 1px solid #edf1f5; }
+.causal-output strong { color: var(--saas_dashboard-color-5); }
 .score-placeholder { margin: 12px 0 -12px; color: var(--saas_dashboard-color-5); font-size: 34px; font-weight: 700; text-align: center; }
 .score-placeholder small { margin-left: 4px; color: #8497ac; font-size: 13px; font-weight: 500; }
 .diagnosis-panel .ant-empty { margin: 46px auto 30px; }
