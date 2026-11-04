@@ -19,8 +19,8 @@ import { sceneProfiles } from '../sceneProfiles'
 
 const sections = [
   { id: 'data', label: '运行数据总览', icon: LayoutDashboard },
-  { id: 'evaluation', label: '效能评估与对比', icon: ChartNoAxesCombined },
   { id: 'policy', label: '政策与博弈', icon: SlidersHorizontal },
+  { id: 'evaluation', label: '效能评估与对比', icon: ChartNoAxesCombined },
   { id: 'trace', label: '过程追溯', icon: History },
 ]
 
