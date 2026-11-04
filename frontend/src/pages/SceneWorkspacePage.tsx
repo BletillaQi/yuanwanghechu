@@ -1,7 +1,7 @@
 import { Button, Checkbox, Empty, Progress, Table, Tag } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
 import ReactECharts from 'echarts-for-react'
-import { ArrowRight, ChartNoAxesCombined, ClipboardList, FileSpreadsheet, FileText, History, LayoutDashboard, MapPin, Plus, SlidersHorizontal } from 'lucide-react'
+import { ArrowRight, ChartNoAxesCombined, ClipboardList, FileSpreadsheet, FileText, History, LayoutDashboard, MapPin, Play, Plus, SlidersHorizontal } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { NavLink, Navigate, useLocation, useNavigate, useOutletContext, useParams } from 'react-router-dom'
 import { ScenarioOverviewStrip } from '../components/ScenarioOverviewStrip'
@@ -39,6 +39,7 @@ export function SceneWorkspacePage() {
   const navigate = useNavigate()
   const [selectedPolicies, setSelectedPolicies] = useState<Record<string, string[]>>({})
   const [precheckRevision, setPrecheckRevision] = useState(0)
+  const [evaluationAttemptSceneId, setEvaluationAttemptSceneId] = useState<string | null>(null)
   const policyPanelRef = useRef<PolicyParameterPanelHandle>(null)
   const stakeholderPanelRef = useRef<StakeholderBenefitsPanelHandle>(null)
   const scene = [...scenarios, ...customScenes].find((item) => item.id === sceneId)
@@ -82,8 +83,12 @@ export function SceneWorkspacePage() {
         <a href="#evaluation-comparison"><small>02</small><span><strong>政策前后与方案对比</strong><span>政策实施前后 · 方案比选结论</span></span></a>
       </nav>
       <section id="evaluation-assessment" className="evaluation-flow-group" aria-labelledby="evaluation-assessment-heading">
-        <div className="scene-flow-heading"><span>01</span><h3 id="evaluation-assessment-heading">单方案效能评估</h3></div>
+        <div className="evaluation-assessment-header">
+          <div className="scene-flow-heading"><span>01</span><h3 id="evaluation-assessment-heading">单方案效能评估</h3></div>
+          <Button type="primary" icon={<Play size={15} />} onClick={() => setEvaluationAttemptSceneId(scene.id)}>执行效能评估</Button>
+        </div>
         <div className="evaluation-flow-content">
+          {evaluationAttemptSceneId === scene.id && <span className="evaluation-run-status" role="status">无法执行评估</span>}
           <div className="scene-two-column">
             <section className="scene-panel score-panel"><div className="scene-panel-title"><div><ChartNoAxesCombined size={18} /><h3>综合效能评分</h3></div><span>百分制</span></div><div className="score-placeholder">--<small>/ 100</small></div><ReactECharts option={radarOption} style={{ height: 280, width: '100%' }} /></section>
             <section className="scene-panel diagnosis-panel"><div className="scene-panel-title"><div><ClipboardList size={18} /><h3>诊断结论</h3></div><span>短板定位</span></div><Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="暂无效能评估结果" /><div className="scene-focus"><strong>本场景分析重点</strong>{(profile?.focus ?? ['场景数据校验', '仿真结果评估']).map((item) => <span key={item}><ArrowRight size={14} />{item}</span>)}</div></section>
