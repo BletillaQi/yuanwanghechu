@@ -105,8 +105,8 @@ export function SceneWorkspacePage() {
     {section === 'evaluation' && <div className="scene-section">
       <div className="scene-section-heading"><div><span>协同治理评估</span><h2>效能评估与对比</h2></div><span className="scene-section-meta">八维指标体系</span></div>
       <nav className="scene-flow-nav evaluation-flow-nav" aria-label="效能评估与对比分区">
-        <a href="#evaluation-assessment"><small>01</small><span><strong>单方案效能评估</strong><span>综合评分 · 诊断结论 · 评价维度</span></span></a>
-        <a href="#evaluation-comparison"><small>02</small><span><strong>政策前后与方案对比</strong><span>实施效果 · 主体收益 · 方案比选</span></span></a>
+        <a href="#evaluation-assessment"><small>01</small><span><strong>单方案效能评估</strong><span>综合评分 · 诊断结论</span></span></a>
+        <a href="#evaluation-comparison"><small>02</small><span><strong>政策前后与方案对比</strong><span>实施效果 · 主体收益</span></span></a>
       </nav>
       <section id="evaluation-assessment" className="evaluation-flow-group" aria-labelledby="evaluation-assessment-heading">
         <div className="evaluation-assessment-header">
@@ -119,8 +119,6 @@ export function SceneWorkspacePage() {
             <section className="scene-panel score-panel"><div className="scene-panel-title"><div><ChartNoAxesCombined size={18} /><h3>综合效能评分</h3></div><span>百分制</span></div><div className="score-placeholder">--<small>/ 100</small></div><ReactECharts option={radarOption} style={{ height: 280, width: '100%' }} /></section>
             <section className="scene-panel diagnosis-panel"><div className="scene-panel-title"><div><ClipboardList size={18} /><h3>诊断结论</h3></div><span>短板定位</span></div><Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="暂无效能评估结果" /><div className="scene-focus"><strong>本场景分析重点</strong>{(profile?.focus ?? ['场景数据校验', '仿真结果评估']).map((item) => <span key={item}><ArrowRight size={14} />{item}</span>)}</div></section>
           </div>
-          <section className="scene-indicators"><div className="scene-panel-title"><div><ClipboardList size={18} /><h3>评价维度</h3></div><span>八项政策效果分析维度</span></div><div>{evaluationDimensions.map((item) => <span key={item}>{item}<strong>--</strong></span>)}</div></section>
-          {profile && <section className="scene-engine-grid"><section className="scene-panel"><div className="scene-panel-title"><div><FileSpreadsheet size={18} /><h3>场景专业仿真引擎</h3></div><span>{profile.regions.join(' / ')}</span></div><div className="scene-capability-list">{profile.engineCapabilities.map((item) => <div key={item}><strong>{item}</strong></div>)}</div></section><section className="scene-panel"><div className="scene-panel-title"><div><ClipboardList size={18} /><h3>数据输入范围</h3></div><span>多源融合</span></div><div className="scene-chip-list">{profile.dataSources.map((item) => <span key={item}>{item}</span>)}</div></section></section>}
         </div>
       </section>
       <section id="evaluation-comparison" className="evaluation-flow-group" aria-labelledby="evaluation-comparison-heading">
@@ -172,7 +170,6 @@ export function SceneWorkspacePage() {
             </table></div>
             {worsenedPayoffs !== undefined && <div className="payoff-comparison-summary" role="status">{worsenedPayoffs === 0 ? '所有主体收益均未恶化' : `${worsenedPayoffs} 个主体收益下降，未达到全部主体不恶化目标`}</div>}
           </section>
-          <section className="scene-panel"><div className="scene-panel-title"><div><ClipboardList size={18} /><h3>方案比选结论</h3></div></div><Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="暂无方案对比结果" /></section>
         </div>
       </section>
     </div>}
