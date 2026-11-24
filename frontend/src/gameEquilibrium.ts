@@ -12,6 +12,10 @@ function payoff(actors: ActorPayoff[], strategies: boolean[], index: number): nu
   return actors[index].inside + actors[index].synergy * (strategies.filter(Boolean).length - 1)
 }
 
+export function payoffsForStrategies(actors: ActorPayoff[], strategies: boolean[]): number[] {
+  return actors.map((_, index) => payoff(actors, strategies, index))
+}
+
 export function solvePureEquilibria(actors: ActorPayoff[]): Equilibrium[] {
   const equilibria: Equilibrium[] = []
   for (let mask = 0; mask < 2 ** actors.length; mask++) {

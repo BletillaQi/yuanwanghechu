@@ -3,6 +3,7 @@ import { GitBranch } from 'lucide-react'
 import type { GameTrace } from './GameEquilibriumPanel'
 import { policyCategories, type PolicyValues } from '../policyParameters'
 import { evaluationDimensions } from '../data'
+import { ActorEvolutionPlayback } from './ActorEvolutionPlayback'
 
 export type CausalTraceSnapshot = { game: GameTrace; policy: PolicyValues; template: string }
 
@@ -46,10 +47,8 @@ export function CausalTracePanel({ snapshot, policy, template }: {
       </li>
       <li className="causal-trace-step">
         <span className="causal-trace-number">03</span><div className="causal-trace-content">
-          <div className="causal-trace-heading"><h4>主体策略演化</h4><Tag color={game ? 'success' : 'default'}>{game ? game.trajectory.status : '待推演'}</Tag></div>
-          {game ? <div className="causal-rounds">{game.trajectory.rounds.map((round, index) => <div key={index}>
-            <strong>第 {index} 轮</strong><span>{game.actors.map((actor, actorIndex) => `${actor}：${round[actorIndex] ? '参与' : '不参与'}`).join(' · ')}</span>
-          </div>)}</div> : <p>--</p>}
+          <div className="causal-trace-heading"><h4>主体行为演化回放</h4><Tag color={game ? 'success' : 'default'}>{game ? game.trajectory.status : '待推演'}</Tag></div>
+          {game ? <ActorEvolutionPlayback game={game} /> : <p>--</p>}
         </div>
       </li>
       <li className="causal-trace-step">
