@@ -1,16 +1,18 @@
 import { Button, Dropdown } from 'antd'
 import { ChevronDown } from 'lucide-react'
 import { automaticSceneStatus, sceneStatuses, type SceneStatus, type SceneStatusOverrides } from '../sceneStatus'
+import type { Task } from '../api'
 
 interface SceneStatusControlProps {
   sceneId: string
   sceneName: string
   overrides: SceneStatusOverrides
+  tasks?: Task[]
   onChange: (sceneId: string, status: SceneStatus | null) => void
 }
 
-export function SceneStatusControl({ sceneId, sceneName, overrides, onChange }: SceneStatusControlProps) {
-  const automatic = automaticSceneStatus(sceneId)
+export function SceneStatusControl({ sceneId, sceneName, overrides, tasks, onChange }: SceneStatusControlProps) {
+  const automatic = automaticSceneStatus(sceneId, tasks)
   const manual = overrides[sceneId]
   const status = manual ?? automatic
 
@@ -25,7 +27,7 @@ export function SceneStatusControl({ sceneId, sceneName, overrides, onChange }: 
   }}>
     <Button type="text" size="small" className={'scene-status-control ' + (manual ? 'manual' : 'automatic')} data-status={status}
       aria-label={`${sceneName}状态：${status}，${manual ? '手动设置' : '自动更新'}，点击修改`}
-      title={manual ? `手动设置；任务推导状态：${automatic}` : '根据场景任务样例推导；接入任务服务后可自动更新'}>
+      title={manual ? `手动设置；任务推导状态：${automatic}` : '根据后端任务状态自动更新'}>
       <span className="scene-status-dot" aria-hidden="true" />{status}{manual && <span className="scene-status-source">手动</span>}<ChevronDown size={12} aria-hidden="true" />
     </Button>
   </Dropdown>

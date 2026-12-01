@@ -1,7 +1,9 @@
 import { Button, Empty, InputNumber, message, Select } from 'antd'
 import { Plus, Target, Trash2 } from 'lucide-react'
 import { useState } from 'react'
-import { policyCategories, policyTemplates, type PolicyValues } from '../policyParameters'
+import { policyCategories, type PolicyValues } from '../policyParameters'
+import { useSceneDocument } from '../useSceneDocument'
+import { api } from '../api'
 
 const metrics = [
   { value: '综合效能', unit: '分', max: 100, direction: 'max' },
@@ -65,27 +67,27 @@ function saveDraft(sceneId: string, draft: Draft) {
 
 export function PolicyOptimizationPanel({ sceneId, onApply }: { sceneId: string; onApply: (values: PolicyValues) => void }) {
   const [draft, setDraft] = useState(() => storedDraft(sceneId))
-  const [generatedTemplate, setGeneratedTemplate] = useState<string | null>(null)
-  const update = (next: Draft) => { setDraft(next); setGeneratedTemplate(null); saveDraft(sceneId, next) }
+  const backend = useSceneDocument<Draft>(sceneId, 'optimization', setDraft)
+  const [generatedValues, setGeneratedValues] = useState<PolicyValues | null>(null)
+  const update = (next: Draft) => { setDraft(next); setGeneratedValues(null); saveDraft(sceneId, next); backend.save(next) }
   const updateObjective = (index: number, patch: Partial<Objective>) => update({ ...draft, objectives: draft.objectives.map((item, at) => at === index ? { ...item, ...patch } : item) })
   const updateConstraint = (index: number, patch: Partial<Constraint>) => update({ ...draft, constraints: draft.constraints.map((item, at) => at === index ? { ...item, ...patch } : item) })
   const nextMetric = metrics.find((item) => !draft.objectives.some((objective) => objective.metric === item.value))
-  const hasCarbonTarget = draft.objectives.some((item) => item.metric === '区域碳排放量' && item.direction === 'min') ||
-    draft.constraints.some((item) => item.metric === '区域碳排放量' && item.value !== null)
-  const hasConsumptionTarget = draft.objectives.some((item) => item.metric === '新能源消纳率' && item.direction === 'max') ||
-    draft.constraints.some((item) => item.metric === '新能源消纳率' && item.value !== null)
-  const suggestedTemplate = hasCarbonTarget ? '低碳优先' : hasConsumptionTarget ? '消纳优先' : '稳健协同'
-  const generatedValues = generatedTemplate ? policyTemplates[generatedTemplate] : null
-  const generate = () => {
+  const generate = async () => {
     if (draft.constraints.some((item) => item.value === null)) {
       message.warning('请填写约束数值或删除空条件')
       return
     }
-    setGeneratedTemplate(suggestedTemplate)
+    try {
+      const result = await api.algorithm('policy-optimization', { sceneId, ...draft }) as { values?: PolicyValues }
+      if (!result.values) throw new Error('missing result')
+      setGeneratedValues(result.values)
+    } catch { message.warning('优化求解器尚未接入，无法生成推荐结果') }
   }
 
   return <section className="scene-panel policy-optimization-panel">
     <div className="scene-panel-title"><div><Target size={18} /><h3>多目标政策优化推荐</h3></div></div>
+    {backend.error && <div role="alert">优化条件保存到后端失败。</div>}
     <div className="policy-optimization-heading"><strong>优化目标</strong><Button type="text" size="small" icon={<Plus size={15} />} disabled={!nextMetric} aria-label="添加优化目标" title="添加优化目标" onClick={() => {
       if (nextMetric) update({ ...draft, objectives: [...draft.objectives, { metric: nextMetric.value, direction: nextMetric.direction }] })
     }} /></div>
@@ -106,7 +108,7 @@ export function PolicyOptimizationPanel({ sceneId, onApply }: { sceneId: string;
       </div>)}
     </div>
     <div className="policy-optimization-result">
-      <div><strong>推荐政策参数组合</strong><div className="policy-recommendation-actions"><Button onClick={generate}>生成优化</Button>{generatedValues && <Button type="primary" onClick={() => onApply(generatedValues)}>应用参数</Button>}</div></div>
+      <div><strong>推荐政策参数组合</strong><div className="policy-recommendation-actions"><Button onClick={() => void generate()}>生成优化</Button>{generatedValues && <Button type="primary" onClick={() => onApply(generatedValues)}>应用参数</Button>}</div></div>
       {generatedValues ? <div className="policy-recommendation-list">
         {policyCategories.map((category) => <div className="policy-recommendation-category" key={category.key}>
           <strong>{category.label}</strong>

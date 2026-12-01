@@ -2,6 +2,7 @@ import { InputNumber, Tag } from 'antd'
 import { UsersRound } from 'lucide-react'
 import { useImperativeHandle, useState, type Ref } from 'react'
 import { stakeholderGroups, stakeholderStorageKey, storedStakeholderBenefits, type BenefitValues } from '../stakeholderBenefits'
+import { useSceneDocument } from '../useSceneDocument'
 
 type BenefitField = 'target' | 'baseline' | 'current'
 
@@ -17,10 +18,12 @@ export type StakeholderBenefitsPanelHandle = { updateCurrent: (group: string, va
 
 export function StakeholderBenefitsPanel({ sceneId, onChange, ref }: { sceneId: string; onChange?: () => void; ref?: Ref<StakeholderBenefitsPanelHandle> }) {
   const [values, setValues] = useState(() => storedStakeholderBenefits(sceneId))
+  const backend = useSceneDocument<BenefitValues>(sceneId, 'stakeholders', (saved) => { setValues(saved); saveValues(sceneId, saved); onChange?.() })
   const update = (group: string, field: BenefitField, value: number | null) => {
     const next = { ...values, [group]: { ...values[group], [field]: value } }
     setValues(next)
     saveValues(sceneId, next)
+    backend.save(next)
     onChange?.()
   }
   useImperativeHandle(ref, () => ({ updateCurrent: (group, value) => update(group, 'current', value) }))
@@ -28,6 +31,7 @@ export function StakeholderBenefitsPanel({ sceneId, onChange, ref }: { sceneId: 
 
   return <section className="scene-panel stakeholder-benefits-panel">
     <div className="scene-panel-title"><div><UsersRound size={18} /><h3>主体利益诉求量化</h3></div><span>{complete} / {stakeholderGroups.length} 类已量化</span></div>
+    {backend.error && <div role="alert">主体利益数据保存到后端失败。</div>}
     <div className="stakeholder-benefits-scroll"><div className="stakeholder-benefits-table">
       <div className="stakeholder-benefits-head"><span>主体</span><span>利益诉求 / 指标</span><span>目标值</span><span>基线水平</span><span>当前水平</span><span>相对基线</span></div>
       {stakeholderGroups.map((group) => {

@@ -1,6 +1,7 @@
 import { Button, InputNumber, Select, Slider } from 'antd'
 import { RotateCcw, SlidersHorizontal } from 'lucide-react'
-import { useImperativeHandle, useState, type Ref } from 'react'
+import { useEffect, useImperativeHandle, useRef, useState, type Ref } from 'react'
+import { api } from '../api'
 import { customPolicyTemplate as customTemplate, optimizedPolicyTemplate, policyCategories as categories, policyDefaults, policyTemplates as templates, savePolicyValues, storedPolicyTemplate, storedPolicyValues, type PolicyCategory, type PolicyValues } from '../policyParameters'
 
 export type PolicyParameterPanelHandle = {
@@ -11,8 +12,24 @@ export type PolicyParameterPanelHandle = {
 export function PolicyParameterPanel({ sceneId, ref, onChange }: { sceneId: string; ref?: Ref<PolicyParameterPanelHandle>; onChange?: () => void }) {
   const [values, setValues] = useState(() => storedPolicyValues(sceneId))
   const [selectedTemplate, setSelectedTemplate] = useState(() => storedPolicyTemplate(sceneId))
+  const [saveError, setSaveError] = useState(false)
+  const edited = useRef(false)
+  const saveQueue = useRef(Promise.resolve())
+  useEffect(() => {
+    let active = true
+    void api.policy(sceneId).then((saved) => {
+      if (!active || edited.current) return
+      setValues(saved.values)
+      setSelectedTemplate(saved.template)
+      savePolicyValues(sceneId, saved.values, saved.template)
+    }).catch(() => {})
+    return () => { active = false }
+  }, [sceneId])
   const persist = (next: PolicyValues, source?: string) => {
+    edited.current = true
     savePolicyValues(sceneId, next, source)
+    saveQueue.current = saveQueue.current.then(() => api.savePolicy(sceneId, next, source ?? customTemplate))
+      .then(() => setSaveError(false)).catch(() => setSaveError(true))
     onChange?.()
   }
   const update = (key: string, value: number | string) => {
@@ -58,6 +75,7 @@ export function PolicyParameterPanel({ sceneId, ref, onChange }: { sceneId: stri
 
   return <section className="scene-panel policy-parameter-panel">
     <div className="scene-panel-title"><div><SlidersHorizontal size={18} /><h3>五类政策工具参数配置</h3></div><Button icon={<RotateCcw size={15} />} onClick={resetAll}>重置全部</Button></div>
+    {saveError && <div role="alert">后端保存失败，修改仅保留在当前浏览器。</div>}
     <div className="policy-template-bar"><label htmlFor="policy-template-select">政策模板</label><Select id="policy-template-select" value={selectedTemplate} options={[{ value: customTemplate, label: customTemplate }, ...(selectedTemplate === optimizedPolicyTemplate ? [{ value: optimizedPolicyTemplate, label: optimizedPolicyTemplate, disabled: true }] : []), ...Object.keys(templates).map((name) => ({ value: name, label: `${name}（示例）` }))]} onChange={loadTemplate} /></div>
     <div className="policy-category-list">
       {categories.map((category) => <div key={category.key} className="policy-category-row">

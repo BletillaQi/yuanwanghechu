@@ -1,5 +1,6 @@
 import type { Dispatch, SetStateAction } from 'react'
 import type { SceneStatus, SceneStatusOverrides } from './sceneStatus'
+import type { Task } from './api'
 
 export interface CustomScene {
   id: string
@@ -21,6 +22,7 @@ export interface PrototypeContext {
   setActiveSceneId: Dispatch<SetStateAction<string>>
   openCreateScene: () => void
   sceneStatusOverrides: SceneStatusOverrides
+  backendTasks: Task[]
   setSceneStatusOverride: (sceneId: string, status: SceneStatus | null) => void
 }
 

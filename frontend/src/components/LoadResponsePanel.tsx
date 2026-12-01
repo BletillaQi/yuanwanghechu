@@ -3,6 +3,7 @@ import ReactECharts from 'echarts-for-react'
 import { Activity } from 'lucide-react'
 import { useState } from 'react'
 import { storedPolicyValues } from '../policyParameters'
+import { useSceneDocument } from '../useSceneDocument'
 
 type ResponseValues = { compensation: number; carbonPoints: number; socialResponsibility: number }
 type ResponseKey = keyof ResponseValues | 'peakValleySpread'
@@ -40,11 +41,13 @@ function storedResponse(sceneId: string): ResponseValues {
 
 export function LoadResponsePanel({ sceneId, onPeakValleyChange }: { sceneId: string; onPeakValleyChange: (value: number) => void }) {
   const [values, setValues] = useState(() => storedResponse(sceneId))
+  const backend = useSceneDocument<ResponseValues>(sceneId, 'load-response', setValues)
   const peakValleySpread = Number(storedPolicyValues(sceneId).peakValleySpread) || 0
   const update = (key: ResponseKey, value: number) => {
     if (key === 'peakValleySpread') { onPeakValleyChange(value); return }
     const next = { ...values, [key]: value }
     setValues(next)
+    backend.save(next)
     try {
       const parsed: unknown = JSON.parse(localStorage.getItem(storageKey) ?? '{}')
       const saved = parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {}
@@ -73,6 +76,7 @@ export function LoadResponsePanel({ sceneId, onPeakValleyChange }: { sceneId: st
 
   return <section className="scene-panel load-response-panel">
     <div className="scene-panel-title"><div><Activity size={18} /><h3>负荷侧动态响应模拟</h3></div><span>归一化曲线示意</span></div>
+    {backend.error && <div role="alert">负荷响应参数保存到后端失败。</div>}
     <div className="load-response-groups">{groups.map((group) => <div className="load-response-group" key={group.title}>
       <h4>{group.title}</h4>
       {group.fields.map((field) => {

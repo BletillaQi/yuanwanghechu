@@ -1,0 +1,46 @@
+# Go API
+
+Requires Go 1.23 or newer. From `backend/`, run `go run ./cmd/server`. The API listens on
+`127.0.0.1:8080`; Vite proxies `/api` to it. Override the address with `ADDR`
+and the state file with `DATA_FILE`. By default, policy settings and the most
+recent game run per scene are stored in `backend/data/state.json`.
+
+Package layout:
+
+- `cmd/server`: process entry point and configuration.
+- `internal/router`: HTTP routes, request validation and response handling.
+- `internal/model`: request, result and persisted data structures.
+- `internal/store`: JSON file load/save.
+- `internal/game`: pure-strategy solver and best-response trajectory.
+- `internal/middleware`: request logging and panic recovery.
+
+Tests live next to the code they cover (`*_test.go`), following Go conventions.
+
+Endpoints:
+
+- `GET /api/health`
+- `GET|PUT /api/scenes/{id}/policy`
+- `POST /api/scenes/{id}/game`
+- `GET /api/scenes/{id}/trace`
+- `GET|POST /api/scenes` for custom CSV-backed scenes
+- `GET|PUT /api/scenes/{id}/status` for manual status overrides
+- `GET|PUT /api/scenes/{id}/documents/{kind}` for optimization, stakeholder,
+  incentive, load-response, game-input, policy-tool and runtime-data documents
+- `GET|PUT /api/setup-draft`
+- `GET|POST /api/tasks` (new tasks remain queued)
+- `POST /api/uploads` (`multipart/form-data`, field `file`, up to 5 MB,
+  `.csv`, `.bpa` or `.cime`); `GET /api/uploads/{id}` retrieves the file
+- `GET /api/models`, `GET /api/reports`
+- `POST /api/algorithms/{kind}` returns `501 not_implemented` until the
+  corresponding optimization, simulation, evaluation or report engine is wired
+
+The game request contains `actors` plus `before` and `after` arrays of
+`{outside, inside, synergy}`. It returns pure-strategy equilibria and the
+post-policy sequential best-response trajectory. Policy parameters are stored
+as provided; they are **not** automatically mapped to game payoffs. There is
+no production authentication, simulation scheduler or efficacy scoring yet.
+The default localhost bind is intended for local development only. Custom
+scenes, manual status, drafts and queued task records are persisted; no worker
+advances tasks automatically. The frontend's preset metrics and report
+templates are still static examples, not service-generated results. User
+management remains frontend-only as requested; no authentication is enforced.

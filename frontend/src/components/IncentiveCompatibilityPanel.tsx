@@ -3,6 +3,7 @@ import { ShieldCheck } from 'lucide-react'
 import { useState } from 'react'
 import { storedPolicyValues } from '../policyParameters'
 import { stakeholderGroups, storedStakeholderBenefits } from '../stakeholderBenefits'
+import { useSceneDocument } from '../useSceneDocument'
 
 type ExpectedValues = Record<string, number | null>
 type CheckResult = { signature: string; score: number; warnings: string[] }
@@ -33,6 +34,7 @@ function saveExpected(sceneId: string, values: ExpectedValues) {
 
 export function IncentiveCompatibilityPanel({ sceneId, revision, onCurrentChange }: { sceneId: string; revision: number; onCurrentChange: (group: string, value: number | null) => void }) {
   const [expected, setExpected] = useState(() => storedExpected(sceneId))
+  const backend = useSceneDocument<ExpectedValues>(sceneId, 'incentive', (saved) => { setExpected(saved); saveExpected(sceneId, saved) })
   const [lastCheck, setLastCheck] = useState<CheckResult | null>(null)
   const [showMissing, setShowMissing] = useState(false)
   const current = storedStakeholderBenefits(sceneId)
@@ -47,6 +49,7 @@ export function IncentiveCompatibilityPanel({ sceneId, revision, onCurrentChange
     const next = { ...expected, [key]: value }
     setExpected(next)
     saveExpected(sceneId, next)
+    backend.save(next)
   }
   const check = () => {
     if (missing.length) {
@@ -63,6 +66,7 @@ export function IncentiveCompatibilityPanel({ sceneId, revision, onCurrentChange
 
   return <section className="scene-panel incentive-check-panel">
     <div className="scene-panel-title"><div><ShieldCheck size={18} /><h3>激励相容性预校验</h3></div><Button type="primary" onClick={check}>预校验</Button></div>
+    {backend.error && <div role="alert">预期收益保存到后端失败。</div>}
     <div className="incentive-check-scroll"><div className="incentive-check-table">
       <div className="incentive-check-head"><span>主体</span><span>利益指标</span><span>当前水平</span><span>政策后预期水平</span><span>收益预判</span></div>
       {stakeholderGroups.map((group) => {

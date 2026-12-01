@@ -2,7 +2,9 @@ import { Button, InputNumber, Segmented, Select, Tag } from 'antd'
 import ReactECharts from 'echarts-for-react'
 import { Network, ScanSearch } from 'lucide-react'
 import { useState } from 'react'
-import { participationGap, solvePureEquilibria, traceBestResponses, type ActorPayoff, type Equilibrium, type Trajectory } from '../gameEquilibrium'
+import { api } from '../api'
+import { useSceneDocument } from '../useSceneDocument'
+import { participationGap, type ActorPayoff, type Equilibrium, type Trajectory } from '../gameEquilibrium'
 
 type DraftPayoff = Record<keyof ActorPayoff, number | null>
 type Draft = Record<string, DraftPayoff>
@@ -58,6 +60,10 @@ export function GameEquilibriumPanel({ sceneId, actors, onComparisonChange, onTr
 }) {
   const [draft, setDraft] = useState(() => storedDraft(sceneId, actors))
   const [baseline, setBaseline] = useState(() => storedDraft(sceneId, actors, baselineStorageKey))
+  const backend = useSceneDocument<{ before: Draft; after: Draft }>(sceneId, 'game-inputs', (saved) => {
+    setBaseline(saved.before); setDraft(saved.after)
+    saveDraft(sceneId, saved.before, baselineStorageKey); saveDraft(sceneId, saved.after)
+  })
   const [phase, setPhase] = useState<'before' | 'after'>('before')
   const [lastRun, setLastRun] = useState<Result | null>(null)
   const [selectedBefore, setSelectedBefore] = useState(0)
@@ -67,11 +73,14 @@ export function GameEquilibriumPanel({ sceneId, actors, onComparisonChange, onTr
   const missing = (['before', 'after'] as const).flatMap((period) => actors.flatMap((actor) => fields.filter((field) =>
     (period === 'before' ? baseline : draft)[actor][field.key] === null).map((field) => `${period === 'before' ? '政策前' : '政策后'}·${actor}·${field.label}`)))
   const [showMissing, setShowMissing] = useState(false)
+  const [running, setRunning] = useState(false)
+  const [runError, setRunError] = useState(false)
   const update = (actor: string, field: keyof ActorPayoff, value: number | null) => {
     const current = phase === 'before' ? baseline : draft
     const next = { ...current, [actor]: { ...current[actor], [field]: value } }
     if (phase === 'before') { setBaseline(next); saveDraft(sceneId, next, baselineStorageKey) }
     else { setDraft(next); saveDraft(sceneId, next) }
+    backend.save({ before: phase === 'before' ? next : baseline, after: phase === 'after' ? next : draft })
     onComparisonChange?.(null)
     onTraceChange?.(null)
   }
@@ -85,18 +94,21 @@ export function GameEquilibriumPanel({ sceneId, actors, onComparisonChange, onTr
     })) : null)
     onTraceChange?.({ actors, beforeInputs: beforePayoffs, afterInputs: payoffs, before: before ?? null, after: after ?? null, trajectory })
   }
-  const run = () => {
+  const run = async () => {
     if (missing.length) { setShowMissing(true); setPhase(missing[0].startsWith('政策前') ? 'before' : 'after'); onComparisonChange?.(null); onTraceChange?.(null); return }
     setShowMissing(false)
     setSelectedBefore(0)
     setSelectedAfter(0)
     const beforePayoffs = actors.map((actor) => baseline[actor] as ActorPayoff)
     const payoffs = actors.map((actor) => draft[actor] as ActorPayoff)
-    const before = solvePureEquilibria(beforePayoffs)
-    const after = solvePureEquilibria(payoffs)
-    const trajectory = traceBestResponses(payoffs)
-    setLastRun({ signature, before, after, trajectory })
-    publishComparison(before[0], after[0], beforePayoffs, payoffs, trajectory)
+    setRunning(true)
+    setRunError(false)
+    try {
+      const { before, after, trajectory } = await api.runGame(sceneId, actors, beforePayoffs, payoffs)
+      setLastRun({ signature, before, after, trajectory })
+      publishComparison(before[0], after[0], beforePayoffs, payoffs, trajectory)
+    } catch { setRunError(true) }
+    finally { setRunning(false) }
   }
   const equilibrium = result?.after[selectedAfter]
   const beforeEquilibrium = result?.before[selectedBefore]
@@ -136,13 +148,15 @@ export function GameEquilibriumPanel({ sceneId, actors, onComparisonChange, onTr
   }
 
   return <><section className="scene-panel game-equilibrium-panel">
-    <div className="scene-panel-title"><div><Network size={18} /><h3>博弈均衡推演</h3></div><Button type="primary" onClick={run}>执行博弈推演</Button></div>
+    <div className="scene-panel-title"><div><Network size={18} /><h3>博弈均衡推演</h3></div><Button type="primary" loading={running} onClick={() => void run()}>执行博弈推演</Button></div>
+    {runError && <div className="game-payoff-validation" role="alert">后端推演失败，请确认 Go 服务已启动后重试。</div>}
+    {backend.error && <div className="game-payoff-validation" role="alert">博弈输入保存到后端失败。</div>}
     <div className="game-payoff-caption">分别录入政策前、政策后主体收益 · 简化离散策略 / 顺序最佳响应 · 相对效用分</div>
     <Segmented className="game-period-switch" value={phase} options={[{ label: '政策前', value: 'before' }, { label: '政策后', value: 'after' }]} onChange={(value) => setPhase(value as 'before' | 'after')} />
     <div className="game-payoff-scroll"><div className="game-payoff-table">
       <div className="game-payoff-head"><span>场景主体</span>{fields.map((field) => <span key={field.key}>{field.label}</span>)}</div>
       {actors.map((actor) => <div className="game-payoff-row" key={actor}><strong>{actor}</strong>{fields.map((field) =>
-        <InputNumber key={field.key} aria-label={`${phase === 'before' ? '政策前' : '政策后'}${actor}${field.label}`} min={-100} max={100} step={1} value={(phase === 'before' ? baseline : draft)[actor][field.key]} addonAfter="分" onChange={(value) => update(actor, field.key, value)} />
+        <InputNumber key={field.key} aria-label={`${phase === 'before' ? '政策前' : '政策后'}${actor}${field.label}`} min={-100} max={100} step={1} disabled={running} value={(phase === 'before' ? baseline : draft)[actor][field.key]} addonAfter="分" onChange={(value) => update(actor, field.key, value)} />
       )}</div>)}
     </div></div>
     {showMissing && missing.length > 0 && <div className="game-payoff-validation" role="alert">请补齐：{missing.join('、')}</div>}

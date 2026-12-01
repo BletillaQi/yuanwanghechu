@@ -6,6 +6,8 @@ import { SceneStatusControl } from './SceneStatusControl'
 import { scenarios } from '../data'
 import { inspectCsv, type CustomScene, type PrototypeContext } from '../prototypeScenes'
 import { readSceneStatusOverrides, saveSceneStatusOverrides, type SceneStatus } from '../sceneStatus'
+import { api } from '../api'
+import type { Task } from '../api'
 
 interface SceneForm { name: string; location: string; description: string }
 type CsvPreview = ReturnType<typeof inspectCsv> & { fileName: string }
@@ -22,6 +24,7 @@ export function AppShell({ onExitDemo }: { onExitDemo: () => void }) {
   const [customScenes, setCustomScenes] = useState<CustomScene[]>([])
   const [activeSceneId, setActiveSceneId] = useState(scenarios[0].id)
   const [sceneStatusOverrides, setSceneStatusOverrides] = useState(readSceneStatusOverrides)
+  const [backendTasks, setBackendTasks] = useState<Task[]>([])
   const [createOpen, setCreateOpen] = useState(false)
   const [csv, setCsv] = useState<CsvPreview | null>(null)
   const [sceneForm] = Form.useForm<SceneForm>()
@@ -30,6 +33,21 @@ export function AppShell({ onExitDemo }: { onExitDemo: () => void }) {
   const sceneId = routeSceneId ?? activeSceneId
   const activeScene = [...scenarios, ...customScenes].find((item) => item.id === sceneId)
   useEffect(() => saveSceneStatusOverrides(sceneStatusOverrides), [sceneStatusOverrides])
+  useEffect(() => {
+    let active = true
+    void api.scenes().then(async (items) => {
+      if (active) setCustomScenes(items)
+      const entries = await Promise.all([...scenarios, ...items].map(async (scene) => {
+        const value = await api.status(scene.id)
+        return [scene.id, value.manual] as const
+      }))
+      if (active) setSceneStatusOverrides(Object.fromEntries(entries.filter((entry) => entry[1])) as typeof sceneStatusOverrides)
+    }).catch(() => messageApi.error('无法从后端加载场景数据'))
+    const refreshTasks = () => { void api.tasks().then((items) => { if (active) setBackendTasks(items) }).catch(() => {}) }
+    refreshTasks()
+    const timer = window.setInterval(refreshTasks, 10000)
+    return () => { active = false; window.clearInterval(timer) }
+  }, [messageApi])
   const setSceneStatusOverride = (id: string, status: SceneStatus | null) => {
     setSceneStatusOverrides((current) => {
       const next = { ...current }
@@ -37,6 +55,7 @@ export function AppShell({ onExitDemo }: { onExitDemo: () => void }) {
       else delete next[id]
       return next
     })
+    void api.saveStatus(id, status ?? '').catch(() => messageApi.error('场景状态保存到后端失败'))
   }
   const openCreateScene = () => { setCsv(null); sceneForm.resetFields(); setCreateOpen(true) }
   const readCsv = async (file?: File) => {
@@ -49,19 +68,22 @@ export function AppShell({ onExitDemo }: { onExitDemo: () => void }) {
     try { setCsv({ ...inspectCsv(await file.text()), fileName: file.name }) }
     catch (error) { messageApi.error(error instanceof Error ? error.message : 'CSV 读取失败') }
   }
-  const createScene = (values: SceneForm) => {
+  const createScene = async (values: SceneForm) => {
     if (!csv) { messageApi.error('请先导入有效的 CSV 文件'); return }
     if ([...scenarios, ...customScenes].some((item) => item.name === values.name.trim())) {
       messageApi.error('场景名称已存在'); return
     }
     const id = 'custom-' + crypto.randomUUID()
-    setCustomScenes((items) => [...items, { id, name: values.name.trim(), shortName: values.name.trim(), location: values.location.trim(), description: values.description.trim(), ...csv }])
+    const next = { id, name: values.name.trim(), shortName: values.name.trim(), location: values.location.trim(), description: values.description.trim(), ...csv }
+    try { await api.createScene(next) }
+    catch { messageApi.error('场景保存到后端失败'); return }
+    setCustomScenes((items) => [...items, next])
     setActiveSceneId(id)
     setCreateOpen(false)
     messageApi.success('场景已创建')
     navigate('/scenes/' + id + '/data')
   }
-  const context: PrototypeContext = { customScenes, setCustomScenes, activeSceneId: sceneId, setActiveSceneId, openCreateScene, sceneStatusOverrides, setSceneStatusOverride }
+  const context: PrototypeContext = { customScenes, setCustomScenes, activeSceneId: sceneId, setActiveSceneId, openCreateScene, sceneStatusOverrides, setSceneStatusOverride, backendTasks }
   return (
     <div className="app-shell scene-shell">
       {contextHolder}
@@ -72,7 +94,7 @@ export function AppShell({ onExitDemo }: { onExitDemo: () => void }) {
             const Icon = 'icon' in scene ? scene.icon : FileSpreadsheet
             return <div key={scene.id} className={'scene-nav-item' + (routeSceneId === scene.id ? ' active' : '')}>
               <NavLink to={'/scenes/' + scene.id + '/data'} onClick={() => setActiveSceneId(scene.id)}><Icon size={18} /><span>{scene.shortName}</span></NavLink>
-              <SceneStatusControl sceneId={scene.id} sceneName={scene.shortName} overrides={sceneStatusOverrides} onChange={setSceneStatusOverride} />
+              <SceneStatusControl sceneId={scene.id} sceneName={scene.shortName} overrides={sceneStatusOverrides} tasks={backendTasks} onChange={setSceneStatusOverride} />
             </div>
           })}
           <Button className="create-scene-link" type="dashed" icon={<Plus size={16} />} onClick={openCreateScene}>自定义场景</Button>

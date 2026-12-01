@@ -56,6 +56,7 @@ pnpm-debug.log*
 *.pdb
 
 # Runtime-generated platform data
+/backend/data/
 /runtime/
 /storage/uploads/
 /storage/generated/

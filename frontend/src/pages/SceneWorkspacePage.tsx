@@ -12,10 +12,11 @@ import { IncentiveCompatibilityPanel } from '../components/IncentiveCompatibilit
 import { LoadResponsePanel } from '../components/LoadResponsePanel'
 import { GameEquilibriumPanel, type ConflictComparison } from '../components/GameEquilibriumPanel'
 import { CausalTracePanel, type CausalTraceSnapshot } from '../components/CausalTracePanel'
+import { api, type Task } from '../api'
 import { saveCausalTrace, storedCausalTrace } from '../causalTrace'
 import { RunningDataOverview } from './RunningDataOverview'
 import { evaluationDimensions, scenarios } from '../data'
-import { scenarioDashboardData, type DashboardTask } from '../dashboardData'
+import { scenarioDashboardData, type DashboardTask, type ScenarioDashboardData } from '../dashboardData'
 import type { PrototypeContext } from '../prototypeScenes'
 import { sceneProfiles } from '../sceneProfiles'
 import { storedPolicyTemplate, storedPolicyValues } from '../policyParameters'
@@ -52,6 +53,8 @@ export function SceneWorkspacePage() {
   const [conflictComparisons, setConflictComparisons] = useState<Record<string, ConflictComparison | null>>({})
   const [traceSnapshots, setTraceSnapshots] = useState<Record<string, CausalTraceSnapshot | null>>({})
   const [openTraceSceneId, setOpenTraceSceneId] = useState<string | null>(null)
+  const [backendTasks, setBackendTasks] = useState<Task[]>([])
+  const [runtimeDashboards, setRuntimeDashboards] = useState<Record<string, ScenarioDashboardData>>({})
   const policyPanelRef = useRef<PolicyParameterPanelHandle>(null)
   const stakeholderPanelRef = useRef<StakeholderBenefitsPanelHandle>(null)
   const scene = [...scenarios, ...customScenes].find((item) => item.id === sceneId)
@@ -60,11 +63,50 @@ export function SceneWorkspacePage() {
       document.getElementById('evaluation-comparison')?.scrollIntoView({ block: 'start' })
     }
   }, [section, hash])
+  useEffect(() => {
+    if (section !== 'trace' || !sceneId) return
+    let active = true
+    void api.tasks(sceneId).then((items) => { if (active) setBackendTasks(items) }).catch(() => {})
+    void api.trace(sceneId).then((record) => {
+      if (!active || !record.game || !record.result) return
+      const snapshot: CausalTraceSnapshot = {
+        game: {
+          actors: record.game.actors, beforeInputs: record.game.before, afterInputs: record.game.after,
+          before: record.result.before[0] ?? null, after: record.result.after[0] ?? null,
+          trajectory: record.result.trajectory,
+        },
+        policy: record.policy.values ?? storedPolicyValues(sceneId),
+        template: record.policy.template || storedPolicyTemplate(sceneId),
+      }
+      setTraceSnapshots((current) => ({ ...current, [sceneId]: snapshot }))
+    }).catch(() => {})
+    return () => { active = false }
+  }, [section, sceneId])
+  useEffect(() => {
+    if (section !== 'policy' || !sceneId) return
+    let active = true
+    void api.document<string[]>(sceneId, 'policy-tools').then((items) => {
+      if (active) setSelectedPolicies((current) => ({ ...current, [sceneId]: items }))
+    }).catch(() => {})
+    return () => { active = false }
+  }, [section, sceneId])
+  useEffect(() => {
+    if (!sceneId) return
+    let active = true
+    void api.document<ScenarioDashboardData>(sceneId, 'runtime-data').then((data) => {
+      if (active) setRuntimeDashboards((current) => ({ ...current, [sceneId]: data }))
+    }).catch(() => {})
+    return () => { active = false }
+  }, [sceneId])
   if (!scene) return <Navigate to="/scenes/offshore/data" replace />
   if (section === 'comparison') return <Navigate to={`/scenes/${scene.id}/evaluation#evaluation-comparison`} replace />
   if (!sections.some((item) => item.id === section)) return <Navigate to="/scenes/offshore/data" replace />
 
-  const dashboard = scenarioDashboardData[scene.id]
+  const dashboard = runtimeDashboards[scene.id] ?? scenarioDashboardData[scene.id]
+  const traceTasks: DashboardTask[] = backendTasks.filter((task) => task.sceneId === scene.id).map((task) => ({
+    key: task.id, name: task.name, phase: task.phase, progress: task.progress,
+    status: task.status as DashboardTask['status'], updated: task.updated,
+  }))
   const traceSnapshot = traceSnapshots[scene.id] ?? storedCausalTrace(scene.id)
   const profile = sceneProfiles[scene.id]
   const Icon = 'icon' in scene ? scene.icon : FileSpreadsheet
@@ -106,7 +148,7 @@ export function SceneWorkspacePage() {
       {sections.map(({ id, label, icon: TabIcon }) => <NavLink key={id} to={'/scenes/' + scene.id + '/' + id} className={section === id ? 'active' : ''}><TabIcon size={17} /><span>{label}</span></NavLink>)}
     </nav>
 
-    {section === 'data' && <RunningDataOverview sceneId={scene.id} />}
+    {section === 'data' && <RunningDataOverview sceneId={scene.id} dashboardOverride={runtimeDashboards[scene.id]} />}
 
     {section === 'evaluation' && <div className="scene-section">
       <div className="scene-section-heading"><div><span>协同治理评估</span><h2>效能评估与对比</h2></div><span className="scene-section-meta">八维指标体系</span></div>
@@ -117,7 +159,9 @@ export function SceneWorkspacePage() {
       <section id="evaluation-assessment" className="evaluation-flow-group" aria-labelledby="evaluation-assessment-heading">
         <div className="evaluation-assessment-header">
           <div className="scene-flow-heading"><span>01</span><h3 id="evaluation-assessment-heading">单方案效能评估</h3></div>
-          <Button type="primary" icon={<Play size={15} />} onClick={() => setEvaluationAttemptSceneId(scene.id)}>执行效能评估</Button>
+          <Button type="primary" icon={<Play size={15} />} onClick={() => {
+            void api.algorithm('efficacy', { sceneId: scene.id }).catch(() => setEvaluationAttemptSceneId(scene.id))
+          }}>执行效能评估</Button>
         </div>
         <div className="evaluation-flow-content">
           {evaluationAttemptSceneId === scene.id && <span className="evaluation-run-status" role="status">无法执行评估</span>}
@@ -193,7 +237,7 @@ export function SceneWorkspacePage() {
           <PolicyParameterPanel key={scene.id} sceneId={scene.id} ref={policyPanelRef} onChange={() => setPrecheckRevision((revision) => revision + 1)} />
           <div className="policy-plan-secondary">
             <PolicyOptimizationPanel key={scene.id} sceneId={scene.id} onApply={(values) => policyPanelRef.current?.applyRecommendation(values)} />
-            <section className="scene-panel"><div className="scene-panel-title"><div><SlidersHorizontal size={18} /><h3>政策工具组合</h3></div><span>{currentPolicies.length} 项已选</span></div><Checkbox.Group className="scene-policy-list" value={currentPolicies} onChange={(values) => setSelectedPolicies((old) => ({ ...old, [scene.id]: values as string[] }))}>{(profile?.policies ?? []).map((item) => <Checkbox key={item} value={item}>{item}</Checkbox>)}</Checkbox.Group>{!profile && <Empty description="暂无场景政策模板" />}</section>
+            <section className="scene-panel"><div className="scene-panel-title"><div><SlidersHorizontal size={18} /><h3>政策工具组合</h3></div><span>{currentPolicies.length} 项已选</span></div><Checkbox.Group className="scene-policy-list" value={currentPolicies} onChange={(values) => { const items = values as string[]; setSelectedPolicies((old) => ({ ...old, [scene.id]: items })); void api.saveDocument(scene.id, 'policy-tools', items) }}>{(profile?.policies ?? []).map((item) => <Checkbox key={item} value={item}>{item}</Checkbox>)}</Checkbox.Group>{!profile && <Empty description="暂无场景政策模板" />}</section>
           </div>
         </div>
       </section>
@@ -229,7 +273,7 @@ export function SceneWorkspacePage() {
       </div>
       {openTraceSceneId === scene.id && <CausalTracePanel snapshot={traceSnapshot}
         policy={storedPolicyValues(scene.id)} template={storedPolicyTemplate(scene.id)} />}
-      <section className="scene-panel"><div className="scene-panel-title"><div><History size={18} /><h3>近期仿真任务</h3></div><span>{dashboard?.tasks.length ?? 0} 项</span></div>{dashboard ? <Table columns={columns} dataSource={dashboard.tasks} pagination={false} scroll={{ x: 780 }} /> : <Empty description="暂无仿真任务" />}</section>
+      <section className="scene-panel"><div className="scene-panel-title"><div><History size={18} /><h3>近期仿真任务</h3></div><span>{traceTasks.length} 项</span></div><Table columns={columns} dataSource={traceTasks} pagination={false} scroll={{ x: 780 }} locale={{ emptyText: '暂无仿真任务' }} /></section>
       <section className="scene-panel"><div className="scene-panel-title"><div><ClipboardList size={18} /><h3>运行过程记录</h3></div></div><Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="暂无可追溯的运行记录" /></section>
     </div>}
   </div>

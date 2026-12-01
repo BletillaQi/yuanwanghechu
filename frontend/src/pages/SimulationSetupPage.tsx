@@ -6,6 +6,7 @@ import { scenarios } from '../data'
 import { SceneStatusControl } from '../components/SceneStatusControl'
 import type { PrototypeContext } from '../prototypeScenes'
 import { sceneProfiles } from '../sceneProfiles'
+import { api, type UploadedFile } from '../api'
 
 const tools = [
   { key: 'carbon', name: '碳定价', detail: '碳税 / 碳配额', unit: '元/t', max: 300 },
@@ -19,13 +20,13 @@ type ToolKey = typeof tools[number]['key']
 type Draft = {
   sceneId: string; region: string; name: string; actors: string[]; strategies: Record<string, string>; mode: string
   policies: ToolKey[]; values: Record<ToolKey, number>; combinations: number
-  conditions: string[]; reuse: boolean; files: string[]
+  conditions: string[]; reuse: boolean; files: string[]; uploads: UploadedFile[]
 }
 const defaultValues = Object.fromEntries(tools.map((tool) => [tool.key, 0])) as Record<ToolKey, number>
 const storageKey = 'yuanwanghechu-setup-draft-v1'
 
 export function SimulationSetupPage() {
-  const { customScenes, sceneStatusOverrides, setSceneStatusOverride } = useOutletContext<PrototypeContext>()
+  const { customScenes, sceneStatusOverrides, setSceneStatusOverride, backendTasks } = useOutletContext<PrototypeContext>()
   const sceneId = (useLocation().state as { sceneId?: string } | null)?.sceneId
   const allScenes = [...scenarios, ...customScenes]
   const initialScene = allScenes.find((item) => item.id === sceneId) ?? scenarios[0]
@@ -34,7 +35,7 @@ export function SimulationSetupPage() {
     sceneId: initialScene.id, region: sceneProfiles[initialScene.id]?.regions[0] ?? initialScene.location,
     name: initialScene.name + '政策组合仿真', actors: sceneProfiles[initialScene.id]?.actors ?? [], strategies: {},
     mode: sceneProfiles[initialScene.id]?.gameModes[0] ?? '演化博弈', policies: [], values: defaultValues,
-    combinations: 1, conditions: ['常态运行'], reuse: true, files: [],
+    combinations: 1, conditions: ['常态运行'], reuse: true, files: [], uploads: [],
   })
   const [messageApi, contextHolder] = message.useMessage()
   const profile = sceneProfiles[draft.sceneId]
@@ -47,13 +48,24 @@ export function SimulationSetupPage() {
     update({ sceneId: id, region: sceneProfile?.regions[0] ?? next.location,
       name: next.name + '政策组合仿真', actors: sceneProfile?.actors ?? [], strategies: {}, mode: sceneProfile?.gameModes[0] ?? '演化博弈' })
   }
-  const save = () => {
-    try { localStorage.setItem(storageKey, JSON.stringify(draft)); messageApi.success('配置草稿已保存在本浏览器') }
-    catch { messageApi.error('无法保存配置草稿') }
-  }
-  const load = () => {
+  const uploadFiles = async (selected: FileList | null, pattern: RegExp) => {
+    if (!selected?.length) return
     try {
-      const parsed: unknown = JSON.parse(localStorage.getItem(storageKey) ?? 'null')
+      const uploaded = await Promise.all(Array.from(selected).map((file) => api.upload(file)))
+      setDraft((current) => {
+        const uploads = [...current.uploads.filter((item) => !pattern.test(item.name)), ...uploaded]
+        return { ...current, uploads, files: uploads.map((item) => item.name) }
+      })
+      messageApi.success('文件已上传到后端')
+    } catch { messageApi.error('文件上传失败，请检查格式与大小') }
+  }
+  const save = async () => {
+    try { await api.saveSetupDraft(draft); localStorage.setItem(storageKey, JSON.stringify(draft)); messageApi.success('配置草稿已保存到后端') }
+    catch { messageApi.error('无法保存配置草稿到后端') }
+  }
+  const load = async () => {
+    try {
+      const parsed: unknown = await api.setupDraft<Draft>()
       if (!parsed || typeof parsed !== 'object') throw new Error()
       const saved = parsed as Partial<Draft>
       if (!allScenes.some((item) => item.id === saved.sceneId) || typeof saved.name !== 'string' ||
@@ -63,9 +75,13 @@ export function SimulationSetupPage() {
         !Array.isArray(saved.policies) || !saved.policies.every((item) => tools.some((tool) => tool.key === item)) ||
         !saved.values || !tools.every((tool) => typeof saved.values?.[tool.key] === 'number') ||
         !Number.isInteger(saved.combinations) || (saved.combinations ?? 0) < 1 || (saved.combinations ?? 0) > 100) throw new Error()
-      setDraft({ ...saved, strategies: saved.strategies ?? {}, reuse: saved.reuse ?? true, files: [] } as Draft)
-      messageApi.success('已加载配置草稿；请重新选择数据文件')
-    } catch { messageApi.warning('没有有效的本机配置草稿') }
+      setDraft({ ...saved, strategies: saved.strategies ?? {}, reuse: saved.reuse ?? true, uploads: saved.uploads ?? [], files: saved.files ?? [] } as Draft)
+      messageApi.success('已加载后端配置草稿')
+    } catch { messageApi.warning('没有有效的后端配置草稿') }
+  }
+  const submit = async () => {
+    try { await api.createTask(draft.sceneId, draft.name, draft); messageApi.success('任务已排队，等待仿真模型接入') }
+    catch { messageApi.error('提交任务失败') }
   }
 
   return <div className="page-stack form-page">
@@ -82,13 +98,13 @@ export function SimulationSetupPage() {
           <button type="button" className="scene-picker-select" onClick={() => chooseScene(scene.id)}>
             {Icon && <span className="pick-icon"><Icon size={21} /></span>}<strong>{scene.name}</strong><small>{scene.location}</small><p>{scene.description}</p>
           </button>
-          <SceneStatusControl sceneId={scene.id} sceneName={scene.shortName} overrides={sceneStatusOverrides} onChange={setSceneStatusOverride} />
+          <SceneStatusControl sceneId={scene.id} sceneName={scene.shortName} overrides={sceneStatusOverrides} tasks={backendTasks} onChange={setSceneStatusOverride} />
         </div>
       })}</div>
       <div className="form-grid"><label><span>试点区域模板</span><Select value={draft.region} options={(profile?.regions ?? [selectedScene?.location ?? '']).map((value) => ({ value }))} onChange={(region) => update({ region })} /></label>
         <label><span>任务名称</span><Input value={draft.name} maxLength={80} onChange={(event) => update({ name: event.target.value })} /></label></div>
-      <div className="form-grid"><label><span>局部电网数据（BPA / CIME）</span><Input type="file" accept=".bpa,.cime" onChange={(event) => update({ files: [...draft.files.filter((name) => !/\.(bpa|cime)$/i.test(name)), ...Array.from(event.target.files ?? []).map((file) => file.name)] })} /></label>
-        <label><span>气象、出力、负荷或电碳数据（CSV）</span><Input type="file" accept=".csv" multiple onChange={(event) => update({ files: [...draft.files.filter((name) => !/\.csv$/i.test(name)), ...Array.from(event.target.files ?? []).map((file) => file.name)] })} /></label></div>
+      <div className="form-grid"><label><span>局部电网数据（BPA / CIME）</span><Input type="file" accept=".bpa,.cime" onChange={(event) => void uploadFiles(event.target.files, /\.(bpa|cime)$/i)} /></label>
+        <label><span>气象、出力、负荷或电碳数据（CSV）</span><Input type="file" accept=".csv" multiple onChange={(event) => void uploadFiles(event.target.files, /\.csv$/i)} /></label></div>
       <div className="scene-chip-list">{(profile?.dataSources ?? []).map((item) => <span key={item}>{item}</span>)}</div>
     </section>}
 
@@ -120,11 +136,11 @@ export function SimulationSetupPage() {
         <div><dt>政策工具</dt><dd>{draft.policies.map((key) => tools.find((tool) => tool.key === key)?.name).join('、') || '--'}</dd></div>
         <div><dt>运行矩阵</dt><dd>{draft.combinations} 组政策 × {draft.conditions.length} 种情景</dd></div>
         <div><dt>输入文件</dt><dd>{draft.files.length ? draft.files.map((name) => <Tag key={name}>{name}</Tag>) : '--'}</dd></div></dl>
-      <Button type="primary" disabled>提交仿真任务</Button>
+      <Button type="primary" onClick={() => void submit()}>提交仿真任务</Button>
     </section>}
 
     <div className="wizard-actions"><Button icon={<ArrowLeft size={16} />} disabled={step === 0} onClick={() => setStep(step - 1)}>上一步</Button>
-      <div><Button icon={<FolderOpen size={16} />} onClick={load}>加载草稿</Button><Button icon={<Save size={16} />} onClick={save}>保存草稿</Button>
+      <div><Button icon={<FolderOpen size={16} />} onClick={() => void load()}>加载草稿</Button><Button icon={<Save size={16} />} onClick={() => void save()}>保存草稿</Button>
         {step < 3 && <Button type="primary" icon={<ArrowRight size={16} />} iconPlacement="end" disabled={!draft.name.trim() || (step === 2 && draft.conditions.length === 0)} onClick={() => setStep(step + 1)}>下一步</Button>}</div>
     </div>
   </div>

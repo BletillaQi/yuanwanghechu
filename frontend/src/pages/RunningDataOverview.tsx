@@ -5,14 +5,15 @@ import { useOutletContext } from 'react-router-dom'
 import { MetricTile } from '../components/MetricTile'
 import { scenarios } from '../data'
 import { scenarioDashboardData } from '../dashboardData'
+import type { ScenarioDashboardData } from '../dashboardData'
 import type { PrototypeContext } from '../prototypeScenes'
 
-export function RunningDataOverview({ sceneId }: { sceneId: string }) {
+export function RunningDataOverview({ sceneId, dashboardOverride }: { sceneId: string; dashboardOverride?: ScenarioDashboardData }) {
   const [detailsOpen, setDetailsOpen] = useState(false)
   const [seriesView, setSeriesView] = useState('储能充放电')
   const { customScenes } = useOutletContext<PrototypeContext>()
   const active = [...scenarios, ...customScenes].find((item) => item.id === sceneId) ?? scenarios[0]
-  const dashboard = scenarioDashboardData[active.id]
+  const dashboard = dashboardOverride ?? scenarioDashboardData[active.id]
   const storageSeries = dashboard?.trend.series.filter((series) => series.name.includes('储能')) ?? []
   const trendOption = useMemo(() => ({
     color: ['#6366f1', '#d68b22', '#6366f1'], tooltip: { trigger: 'axis' },
