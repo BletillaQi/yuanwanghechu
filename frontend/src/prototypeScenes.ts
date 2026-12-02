@@ -22,6 +22,7 @@ export interface PrototypeContext {
   setActiveSceneId: Dispatch<SetStateAction<string>>
   openCreateScene: () => void
   sceneStatusOverrides: SceneStatusOverrides
+  isSceneStatusBusy: (sceneId: string) => boolean
   backendTasks: Task[]
   setSceneStatusOverride: (sceneId: string, status: SceneStatus | null) => void
 }

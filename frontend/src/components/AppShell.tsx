@@ -24,6 +24,8 @@ export function AppShell({ onExitDemo }: { onExitDemo: () => void }) {
   const [customScenes, setCustomScenes] = useState<CustomScene[]>([])
   const [activeSceneId, setActiveSceneId] = useState(scenarios[0].id)
   const [sceneStatusOverrides, setSceneStatusOverrides] = useState(readSceneStatusOverrides)
+  const [loadingStatuses, setLoadingStatuses] = useState(true)
+  const [savingStatusIds, setSavingStatusIds] = useState<string[]>([])
   const [backendTasks, setBackendTasks] = useState<Task[]>([])
   const [createOpen, setCreateOpen] = useState(false)
   const [csv, setCsv] = useState<CsvPreview | null>(null)
@@ -42,20 +44,30 @@ export function AppShell({ onExitDemo }: { onExitDemo: () => void }) {
         return [scene.id, value.manual] as const
       }))
       if (active) setSceneStatusOverrides(Object.fromEntries(entries.filter((entry) => entry[1])) as typeof sceneStatusOverrides)
-    }).catch(() => messageApi.error('无法从后端加载场景数据'))
+    }).catch(() => { if (active) messageApi.error('无法从后端加载场景数据') })
+      .finally(() => { if (active) setLoadingStatuses(false) })
     const refreshTasks = () => { void api.tasks().then((items) => { if (active) setBackendTasks(items) }).catch(() => {}) }
     refreshTasks()
     const timer = window.setInterval(refreshTasks, 10000)
     return () => { active = false; window.clearInterval(timer) }
   }, [messageApi])
-  const setSceneStatusOverride = (id: string, status: SceneStatus | null) => {
-    setSceneStatusOverrides((current) => {
-      const next = { ...current }
-      if (status) next[id] = status
-      else delete next[id]
-      return next
-    })
-    void api.saveStatus(id, status ?? '').catch(() => messageApi.error('场景状态保存到后端失败'))
+  const isSceneStatusBusy = (id: string) => loadingStatuses || savingStatusIds.includes(id)
+  const setSceneStatusOverride = async (id: string, status: SceneStatus | null) => {
+    if (isSceneStatusBusy(id)) return
+    setSavingStatusIds((ids) => [...ids, id])
+    try {
+      await api.saveStatus(id, status ?? '')
+      setSceneStatusOverrides((current) => {
+        const next = { ...current }
+        if (status) next[id] = status
+        else delete next[id]
+        return next
+      })
+    } catch {
+      messageApi.error('场景状态保存失败，请重试')
+    } finally {
+      setSavingStatusIds((ids) => ids.filter((savingId) => savingId !== id))
+    }
   }
   const openCreateScene = () => { setCsv(null); sceneForm.resetFields(); setCreateOpen(true) }
   const readCsv = async (file?: File) => {
@@ -83,7 +95,7 @@ export function AppShell({ onExitDemo }: { onExitDemo: () => void }) {
     messageApi.success('场景已创建')
     navigate('/scenes/' + id + '/data')
   }
-  const context: PrototypeContext = { customScenes, setCustomScenes, activeSceneId: sceneId, setActiveSceneId, openCreateScene, sceneStatusOverrides, setSceneStatusOverride, backendTasks }
+  const context: PrototypeContext = { customScenes, setCustomScenes, activeSceneId: sceneId, setActiveSceneId, openCreateScene, sceneStatusOverrides, isSceneStatusBusy, setSceneStatusOverride, backendTasks }
   return (
     <div className="app-shell scene-shell">
       {contextHolder}
@@ -94,7 +106,7 @@ export function AppShell({ onExitDemo }: { onExitDemo: () => void }) {
             const Icon = 'icon' in scene ? scene.icon : FileSpreadsheet
             return <div key={scene.id} className={'scene-nav-item' + (routeSceneId === scene.id ? ' active' : '')}>
               <NavLink to={'/scenes/' + scene.id + '/data'} onClick={() => setActiveSceneId(scene.id)}><Icon size={18} /><span>{scene.shortName}</span></NavLink>
-              <SceneStatusControl sceneId={scene.id} sceneName={scene.shortName} overrides={sceneStatusOverrides} tasks={backendTasks} onChange={setSceneStatusOverride} />
+              <SceneStatusControl sceneId={scene.id} sceneName={scene.shortName} overrides={sceneStatusOverrides} tasks={backendTasks} disabled={isSceneStatusBusy(scene.id)} onChange={setSceneStatusOverride} />
             </div>
           })}
           <Button className="create-scene-link" type="dashed" icon={<Plus size={16} />} onClick={openCreateScene}>自定义场景</Button>

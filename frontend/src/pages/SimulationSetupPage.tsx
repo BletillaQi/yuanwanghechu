@@ -26,7 +26,7 @@ const defaultValues = Object.fromEntries(tools.map((tool) => [tool.key, 0])) as 
 const storageKey = 'yuanwanghechu-setup-draft-v1'
 
 export function SimulationSetupPage() {
-  const { customScenes, sceneStatusOverrides, setSceneStatusOverride, backendTasks } = useOutletContext<PrototypeContext>()
+  const { customScenes, sceneStatusOverrides, isSceneStatusBusy, setSceneStatusOverride, backendTasks } = useOutletContext<PrototypeContext>()
   const sceneId = (useLocation().state as { sceneId?: string } | null)?.sceneId
   const allScenes = [...scenarios, ...customScenes]
   const initialScene = allScenes.find((item) => item.id === sceneId) ?? scenarios[0]
@@ -98,7 +98,7 @@ export function SimulationSetupPage() {
           <button type="button" className="scene-picker-select" onClick={() => chooseScene(scene.id)}>
             {Icon && <span className="pick-icon"><Icon size={21} /></span>}<strong>{scene.name}</strong><small>{scene.location}</small><p>{scene.description}</p>
           </button>
-          <SceneStatusControl sceneId={scene.id} sceneName={scene.shortName} overrides={sceneStatusOverrides} tasks={backendTasks} onChange={setSceneStatusOverride} />
+          <SceneStatusControl sceneId={scene.id} sceneName={scene.shortName} overrides={sceneStatusOverrides} tasks={backendTasks} disabled={isSceneStatusBusy(scene.id)} onChange={setSceneStatusOverride} />
         </div>
       })}</div>
       <div className="form-grid"><label><span>试点区域模板</span><Select value={draft.region} options={(profile?.regions ?? [selectedScene?.location ?? '']).map((value) => ({ value }))} onChange={(region) => update({ region })} /></label>
