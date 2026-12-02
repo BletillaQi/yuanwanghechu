@@ -53,6 +53,17 @@ func TestGameAndPersistence(t *testing.T) {
 	if w := request("GET", "/api/scenes/offshore/trace", nil, s.getTrace); w.Code != 200 {
 		t.Fatal(w.Code)
 	}
+	// A run can be submitted before the editor's latest background save finishes.
+	withSnapshot := []byte(`{"actors":["用户"],"before":[{}],"after":[{}],"policy":{"values":{"compensation":3},"template":"优化推荐"}}`)
+	if w := request("POST", "/api/scenes/offshore/game", withSnapshot, s.runGame); w.Code != 200 {
+		t.Fatalf("game with policy snapshot: %d %s", w.Code, w.Body.String())
+	}
+	if got := s.data.Traces["offshore"].Policy; got.Template != "优化推荐" || got.Values["compensation"] != float64(3) {
+		t.Fatalf("trace did not retain the submitted policy: %+v", got)
+	}
+	if s.data.Policies["offshore"].Template != "自定义模板" {
+		t.Fatal("run replaced the editable scene policy")
+	}
 	if w := request("POST", "/api/scenes/offshore/game", []byte(`{"actors":[]}`), s.runGame); w.Code != 400 {
 		t.Fatal("invalid game was accepted")
 	}

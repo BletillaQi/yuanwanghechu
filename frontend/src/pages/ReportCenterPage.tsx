@@ -17,13 +17,13 @@ export function ReportCenterPage() {
   const selected = reportItems.find((item) => item.id === selectedId)
 
   return <div className="report-layout">
-    <section className="panel report-list-panel"><div className="panel-heading"><div><span>六份场景交付物</span><h3>政策组合比选及建议报告</h3></div></div>
+    <section className="panel report-list-panel"><div className="panel-heading"><div><h3>政策组合比选及建议报告</h3></div></div>
       <div className="report-items">{reportItems.map((item) => <button type="button" key={item.id} className={'report-item ' + (selectedId === item.id ? 'selected' : '')} onClick={() => setSelectedId(item.id)}>
         <span className="report-icon"><FileBarChart size={20} /></span><span className="report-meta"><strong>{item.name}</strong><span>{item.scene}</span></span><Tag>{item.status}</Tag>
       </button>)}</div>
       <div className="report-path"><Route size={17} /><div><strong>政策调控路径验证报告</strong><span>当前状态、调控节点、措施与目标效果</span></div><Tag>待生成</Tag></div>
     </section>
-    <section className="panel report-preview"><div className="panel-heading"><div><span>报告内容</span><h3>{selected?.name ?? '请选择报告'}</h3></div>
+    <section className="panel report-preview"><div className="panel-heading"><div><h3>{selected?.name ?? '请选择报告'}</h3></div>
       <Button icon={<FileDown size={16} />} disabled>导出 PDF</Button></div>
       {selected ? <article className="document-page"><header><span>源网荷储协同评估与治理政策仿真平台</span><h2>{selected.name}</h2><p>试点：{selected.scene} · {selected.status}</p></header>
         <section><h3>一、场景描述与数据边界</h3><p>--</p></section>

@@ -2,7 +2,7 @@ import { InputNumber, Slider } from 'antd'
 import ReactECharts from 'echarts-for-react'
 import { Activity } from 'lucide-react'
 import { useState } from 'react'
-import { storedPolicyValues } from '../policyParameters'
+import { responseCompensation } from '../policyParameters'
 import { useSceneDocument } from '../useSceneDocument'
 
 type ResponseValues = { compensation: number; carbonPoints: number; socialResponsibility: number }
@@ -15,7 +15,7 @@ const receivingHours = [1, 2, 3, 4, 5, 11, 12, 13, 14]
 const groups = [
   { title: '经济激励', fields: [
     { key: 'peakValleySpread', label: '峰谷价差', unit: '元/kWh', max: 5, step: 0.1 },
-    { key: 'compensation', label: '需求响应补偿', unit: '元/kWh', max: 5, step: 0.1 },
+    responseCompensation,
   ] },
   { title: '非经济激励', fields: [
     { key: 'carbonPoints', label: '碳积分', unit: '分', max: 100, step: 1 },
@@ -39,12 +39,15 @@ function storedResponse(sceneId: string): ResponseValues {
   return values
 }
 
-export function LoadResponsePanel({ sceneId, onPeakValleyChange }: { sceneId: string; onPeakValleyChange: (value: number) => void }) {
-  const [values, setValues] = useState(() => storedResponse(sceneId))
+export function LoadResponsePanel({ sceneId, compensation, peakValleySpread, onPolicyChange }: {
+  sceneId: string; compensation: number; peakValleySpread: number
+  onPolicyChange: (key: 'compensation' | 'peakValleySpread', value: number) => void
+}) {
+  const [saved, setValues] = useState(() => storedResponse(sceneId))
   const backend = useSceneDocument<ResponseValues>(sceneId, 'load-response', setValues)
-  const peakValleySpread = Number(storedPolicyValues(sceneId).peakValleySpread) || 0
+  const values = { ...saved, compensation }
   const update = (key: ResponseKey, value: number) => {
-    if (key === 'peakValleySpread') { onPeakValleyChange(value); return }
+    if (key === 'peakValleySpread' || key === 'compensation') { onPolicyChange(key, value); return }
     const next = { ...values, [key]: value }
     setValues(next)
     backend.save(next)
@@ -65,12 +68,12 @@ export function LoadResponsePanel({ sceneId, onPeakValleyChange }: { sceneId: st
     animationDuration: 220,
     grid: { left: 54, right: 22, top: 24, bottom: 54 },
     tooltip: { trigger: 'axis' },
-    legend: { bottom: 0, data: ['基准示意', '响应后示意'] },
+    legend: { bottom: 0, data: ['基准负荷', '响应后负荷'] },
     xAxis: { type: 'category', boundaryGap: false, name: '时刻', data: baseline.map((_, hour) => `${String(hour).padStart(2, '0')}:00`), axisLabel: { interval: 2 } },
     yAxis: { type: 'value', name: '相对负荷', min: 60, splitLine: { lineStyle: { color: '#edf1f5' } } },
     series: [
-      { name: '基准示意', type: 'line', data: baseline, smooth: 0.25, showSymbol: false, lineStyle: { width: 2, color: '#8396a6' }, itemStyle: { color: '#8396a6' } },
-      { name: '响应后示意', type: 'line', data: response, smooth: 0.25, showSymbol: false, lineStyle: { width: 3, color: '#148574' }, itemStyle: { color: '#148574' } },
+      { name: '基准负荷', type: 'line', data: baseline, smooth: 0.25, showSymbol: false, lineStyle: { width: 2, color: '#8396a6' }, itemStyle: { color: '#8396a6' } },
+      { name: '响应后负荷', type: 'line', data: response, smooth: 0.25, showSymbol: false, lineStyle: { width: 3, color: '#148574' }, itemStyle: { color: '#148574' } },
     ],
   }
 

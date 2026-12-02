@@ -1,5 +1,5 @@
 import type { ActorPayoff, Equilibrium, Trajectory } from './gameEquilibrium'
-import type { PolicyValues } from './policyParameters'
+import type { PolicySnapshot, PolicyValues } from './policyParameters'
 import type { CustomScene } from './prototypeScenes'
 
 export type GameResponse = { before: Equilibrium[]; after: Equilibrium[]; trajectory: Trajectory }
@@ -24,8 +24,8 @@ export const api = {
   savePolicy: (id: string, values: PolicyValues, template: string) => request(`${scenePath(id)}/policy`, {
     method: 'PUT', body: JSON.stringify({ values, template }),
   }),
-  runGame: (id: string, actors: string[], before: ActorPayoff[], after: ActorPayoff[]) =>
-    request<GameResponse>(`${scenePath(id)}/game`, { method: 'POST', body: JSON.stringify({ actors, before, after }) }),
+  runGame: (id: string, actors: string[], before: ActorPayoff[], after: ActorPayoff[], policy: PolicySnapshot) =>
+    request<GameResponse>(`${scenePath(id)}/game`, { method: 'POST', body: JSON.stringify({ actors, before, after, policy }) }),
   trace: (id: string) => request<TraceResponse>(`${scenePath(id)}/trace`),
   scenes: () => request<CustomScene[]>('/api/scenes'),
   createScene: (scene: CustomScene) => request<CustomScene>('/api/scenes', { method: 'POST', body: JSON.stringify(scene) }),

@@ -1,82 +1,44 @@
 import { Button, InputNumber, Select, Slider } from 'antd'
-import { RotateCcw, SlidersHorizontal } from 'lucide-react'
-import { useEffect, useImperativeHandle, useRef, useState, type Ref } from 'react'
-import { api } from '../api'
-import { customPolicyTemplate as customTemplate, optimizedPolicyTemplate, policyCategories as categories, policyDefaults, policyTemplates as templates, savePolicyValues, storedPolicyTemplate, storedPolicyValues, type PolicyCategory, type PolicyValues } from '../policyParameters'
+import { ChevronDown, ChevronUp, Play, RotateCcw, SlidersHorizontal } from 'lucide-react'
+import { useState } from 'react'
+import { PolicyOptimizationPanel } from './PolicyOptimizationPanel'
+import { customPolicyTemplate as customTemplate, optimizedPolicyTemplate, policyCategories as categories, policyDefaults, policyTemplates as templates, responseCompensation, type PolicyCategory, type PolicySnapshot, type PolicyValues } from '../policyParameters'
 
-export type PolicyParameterPanelHandle = {
-  applyRecommendation: (values: PolicyValues) => void
-  updatePeakValleySpread: (value: number) => void
-}
-
-export function PolicyParameterPanel({ sceneId, ref, onChange }: { sceneId: string; ref?: Ref<PolicyParameterPanelHandle>; onChange?: () => void }) {
-  const [values, setValues] = useState(() => storedPolicyValues(sceneId))
-  const [selectedTemplate, setSelectedTemplate] = useState(() => storedPolicyTemplate(sceneId))
-  const [saveError, setSaveError] = useState(false)
-  const edited = useRef(false)
-  const saveQueue = useRef(Promise.resolve())
-  useEffect(() => {
-    let active = true
-    void api.policy(sceneId).then((saved) => {
-      if (!active || edited.current) return
-      setValues(saved.values)
-      setSelectedTemplate(saved.template)
-      savePolicyValues(sceneId, saved.values, saved.template)
-    }).catch(() => {})
-    return () => { active = false }
-  }, [sceneId])
-  const persist = (next: PolicyValues, source?: string) => {
-    edited.current = true
-    savePolicyValues(sceneId, next, source)
-    saveQueue.current = saveQueue.current.then(() => api.savePolicy(sceneId, next, source ?? customTemplate))
-      .then(() => setSaveError(false)).catch(() => setSaveError(true))
-    onChange?.()
-  }
+export function PolicyParameterPanel({ sceneId, policy, saveError, loading, running, onChange }: {
+  sceneId: string; policy: PolicySnapshot; saveError: boolean; loading: boolean; running: boolean
+  onChange: (values: PolicyValues, template?: string) => void
+}) {
+  const { values, template: selectedTemplate } = policy
+  const [recommendationsOpen, setRecommendationsOpen] = useState(false)
   const update = (key: string, value: number | string) => {
-    const next = { ...values, [key]: value }
-    setValues(next)
-    setSelectedTemplate(customTemplate)
-    persist(next)
+    onChange({ ...values, [key]: value })
   }
-  useImperativeHandle(ref, () => ({
-    applyRecommendation(next) {
-      setValues(next)
-      setSelectedTemplate(optimizedPolicyTemplate)
-      persist(next, optimizedPolicyTemplate)
-    },
-    updatePeakValleySpread(value) { update('peakValleySpread', value) },
-  }))
   const resetCategory = (category: PolicyCategory) => {
-    const next = { ...values, ...Object.fromEntries(category.fields.map((field) =>
-      [field.key, 'options' in field ? field.options[0] : 0])) }
-    setValues(next)
-    setSelectedTemplate(customTemplate)
-    persist(next)
-  }
-  const resetAll = () => {
-    const next = policyDefaults()
-    setValues(next)
-    setSelectedTemplate(customTemplate)
-    persist(next)
+    onChange({ ...values, ...Object.fromEntries(category.fields.map((field) =>
+      [field.key, 'options' in field ? field.options[0] : 0])) })
   }
   const loadTemplate = (name: string) => {
-    if (name === customTemplate) {
-      const next = policyDefaults()
-      setValues(next)
-      setSelectedTemplate(customTemplate)
-      persist(next)
-      return
-    }
-    const next = { ...policyDefaults(), ...templates[name] }
-    setValues(next)
-    setSelectedTemplate(name)
-    persist(next, name)
+    onChange({ ...policyDefaults(), compensation: values.compensation, ...templates[name] }, name)
   }
 
   return <section className="scene-panel policy-parameter-panel">
-    <div className="scene-panel-title"><div><SlidersHorizontal size={18} /><h3>五类政策工具参数配置</h3></div><Button icon={<RotateCcw size={15} />} onClick={resetAll}>重置全部</Button></div>
+    <div className="scene-panel-title policy-run-heading"><div><SlidersHorizontal size={18} /><h3>当前方案参数</h3></div>
+      <Button type="primary" icon={<Play size={15} />} htmlType="submit" form="scene-game-form" disabled={loading} loading={running}>运行主体推演</Button>
+    </div>
     {saveError && <div role="alert">后端保存失败，修改仅保留在当前浏览器。</div>}
-    <div className="policy-template-bar"><label htmlFor="policy-template-select">政策模板</label><Select id="policy-template-select" value={selectedTemplate} options={[{ value: customTemplate, label: customTemplate }, ...(selectedTemplate === optimizedPolicyTemplate ? [{ value: optimizedPolicyTemplate, label: optimizedPolicyTemplate, disabled: true }] : []), ...Object.keys(templates).map((name) => ({ value: name, label: `${name}（示例）` }))]} onChange={loadTemplate} /></div>
+    <div className="policy-template-bar">
+      <label htmlFor="policy-template-select">政策模板</label><Select id="policy-template-select" value={selectedTemplate} options={[{ value: customTemplate, label: customTemplate }, ...(selectedTemplate === optimizedPolicyTemplate ? [{ value: optimizedPolicyTemplate, label: optimizedPolicyTemplate, disabled: true }] : []), ...Object.keys(templates).map((name) => ({ value: name, label: `${name}（示例）` }))]} onChange={loadTemplate} />
+      <label htmlFor="policy-compensation">{responseCompensation.label}</label>
+      <InputNumber id="policy-compensation" min={responseCompensation.min} max={responseCompensation.max} step={responseCompensation.step} value={Number(values.compensation)} addonAfter={responseCompensation.unit} onChange={(value) => update('compensation', value ?? 0)} />
+      <Button aria-expanded={recommendationsOpen} aria-controls="policy-recommendations" icon={recommendationsOpen ? <ChevronUp size={15} /> : <ChevronDown size={15} />} onClick={() => setRecommendationsOpen(!recommendationsOpen)}>按目标推荐参数</Button>
+    </div>
+    <div id="policy-recommendations" hidden={!recommendationsOpen}>
+      <PolicyOptimizationPanel sceneId={sceneId} onApply={(next) => {
+        onChange({ ...values, ...next }, optimizedPolicyTemplate)
+        setRecommendationsOpen(false)
+      }} />
+    </div>
+    <div className="policy-tools-heading"><strong>五类政策工具参数</strong><Button type="text" size="small" icon={<RotateCcw size={14} />} onClick={() => onChange(policyDefaults())}>重置全部</Button></div>
     <div className="policy-category-list">
       {categories.map((category) => <div key={category.key} className="policy-category-row">
         <div className="policy-category-heading"><h4>{category.label}</h4><Button type="text" size="small" icon={<RotateCcw size={14} />} onClick={() => resetCategory(category)} aria-label={`重置${category.label}参数`} title={`重置${category.label}参数`} /></div>

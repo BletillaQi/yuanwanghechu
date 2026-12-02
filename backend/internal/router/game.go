@@ -27,9 +27,16 @@ func (s *Server) runGame(w http.ResponseWriter, r *http.Request) {
 		reject(w, 400, "invalid scene id")
 		return
 	}
-	var input model.GameRequest
+	var input struct {
+		model.GameRequest
+		Policy *model.Policy `json:"policy"`
+	}
 	if err := decode(r, &input); err != nil || len(input.Actors) < 1 || len(input.Actors) > 12 || !validPayoffs(input.Before, len(input.Actors)) || !validPayoffs(input.After, len(input.Actors)) {
 		reject(w, 400, "invalid game inputs")
+		return
+	}
+	if input.Policy != nil && (input.Policy.Template == "" || len(input.Policy.Values) == 0) {
+		reject(w, 400, "invalid policy snapshot")
 		return
 	}
 	seen := map[string]bool{}
@@ -42,8 +49,12 @@ func (s *Server) runGame(w http.ResponseWriter, r *http.Request) {
 	}
 	output := model.GameResult{Before: game.Solve(input.Before), After: game.Solve(input.After), Trajectory: game.Trace(input.After)}
 	s.mu.Lock()
+	policy := s.data.Policies[id]
+	if input.Policy != nil {
+		policy = *input.Policy
+	}
 	old, ok := s.data.Traces[id]
-	s.data.Traces[id] = model.Trace{Game: input, Result: output, Policy: s.data.Policies[id]}
+	s.data.Traces[id] = model.Trace{Game: input.GameRequest, Result: output, Policy: policy}
 	if err := s.save(); err != nil {
 		if ok {
 			s.data.Traces[id] = old

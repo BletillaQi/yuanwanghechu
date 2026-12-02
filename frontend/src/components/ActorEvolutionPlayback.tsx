@@ -62,6 +62,5 @@ export function ActorEvolutionPlayback({ game }: { game: GameTrace }) {
             data-participates={choices[index]} title={`第 ${stepIndex} 轮：${choices[index] ? '参与' : '不参与'}`} />)}</div>
       </div>
     })}</div>
-    <div className="actor-replay-caption">政策后主体收益下的顺序最佳响应迭代 · {game.trajectory.status}</div>
   </div>
 }

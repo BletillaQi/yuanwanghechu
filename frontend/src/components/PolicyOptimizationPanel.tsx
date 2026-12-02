@@ -1,7 +1,7 @@
-import { Button, Empty, InputNumber, message, Select } from 'antd'
+import { Button, InputNumber, message, Select } from 'antd'
 import { Plus, Target, Trash2 } from 'lucide-react'
 import { useState } from 'react'
-import { policyCategories, type PolicyValues } from '../policyParameters'
+import { policyCategories, responseCompensation, type PolicyValues } from '../policyParameters'
 import { useSceneDocument } from '../useSceneDocument'
 import { api } from '../api'
 
@@ -10,6 +10,8 @@ const metrics = [
   { value: '区域碳排放量', unit: '吨', max: undefined, direction: 'min' },
   { value: '新能源消纳率', unit: '%', max: 100, direction: 'max' },
   { value: '供电可靠率', unit: '%', max: 100, direction: 'max' },
+  { value: '削峰功率', unit: 'kW', max: undefined, direction: 'max' },
+  { value: '补偿支出', unit: '元', max: undefined, direction: 'min' },
 ] as const
 
 type Metric = typeof metrics[number]['value']
@@ -20,15 +22,18 @@ type Constraint = { metric: Metric; operator: Operator; value: number | null }
 type Draft = { objectives: Objective[]; constraints: Constraint[] }
 
 const storageKey = 'yuanwanghechu-policy-optimization-v2'
-const defaultDraft = (): Draft => ({
-  objectives: [{ metric: '综合效能', direction: 'max' }],
-  constraints: [{ metric: '区域碳排放量', operator: '≤', value: null }],
+const defaultDraft = (sceneId: string): Draft => ({
+  objectives: [{ metric: sceneId === 'vpp' ? '削峰功率' : '综合效能', direction: 'max' }],
+  constraints: sceneId === 'vpp' ? [
+    { metric: '削峰功率', operator: '≥', value: null },
+    { metric: '补偿支出', operator: '≤', value: null },
+  ] : [],
 })
 const metricInfo = (metric: Metric) => metrics.find((item) => item.value === metric)!
 const isMetric = (value: unknown): value is Metric => metrics.some((item) => item.value === value)
 
 function storedDraft(sceneId: string): Draft {
-  const fallback = defaultDraft()
+  const fallback = defaultDraft(sceneId)
   try {
     const parsed: unknown = JSON.parse(localStorage.getItem(storageKey) ?? '{}')
     const scene = parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? (parsed as Record<string, unknown>)[sceneId] : null
@@ -48,7 +53,9 @@ function storedDraft(sceneId: string): Draft {
     const legacy = old && typeof old === 'object' && !Array.isArray(old) ? (old as Record<string, unknown>)[sceneId] : null
     if (legacy && typeof legacy === 'object' && !Array.isArray(legacy)) {
       const values = legacy as Record<string, unknown>
-      if (typeof values.carbonEmissionCap === 'number' && Number.isFinite(values.carbonEmissionCap) && values.carbonEmissionCap >= 0) fallback.constraints[0].value = values.carbonEmissionCap
+      if (typeof values.carbonEmissionCap === 'number' && Number.isFinite(values.carbonEmissionCap) && values.carbonEmissionCap >= 0) {
+        fallback.constraints.push({ metric: '区域碳排放量', operator: '≤', value: values.carbonEmissionCap })
+      }
       if (typeof values.minimumConsumptionRate === 'number' && Number.isFinite(values.minimumConsumptionRate) && values.minimumConsumptionRate >= 0 && values.minimumConsumptionRate <= 100) {
         fallback.constraints.push({ metric: '新能源消纳率', operator: '≥', value: values.minimumConsumptionRate })
       }
@@ -68,25 +75,34 @@ function saveDraft(sceneId: string, draft: Draft) {
 export function PolicyOptimizationPanel({ sceneId, onApply }: { sceneId: string; onApply: (values: PolicyValues) => void }) {
   const [draft, setDraft] = useState(() => storedDraft(sceneId))
   const backend = useSceneDocument<Draft>(sceneId, 'optimization', setDraft)
-  const [generatedValues, setGeneratedValues] = useState<PolicyValues | null>(null)
-  const update = (next: Draft) => { setDraft(next); setGeneratedValues(null); saveDraft(sceneId, next); backend.save(next) }
+  const [recommendation, setRecommendation] = useState<{ conditions: Draft; values: PolicyValues } | null>(null)
+  const [generating, setGenerating] = useState(false)
+  const generatedValues = recommendation?.conditions === draft ? recommendation.values : null
+  const update = (next: Draft) => { setDraft(next); setRecommendation(null); saveDraft(sceneId, next); backend.save(next) }
   const updateObjective = (index: number, patch: Partial<Objective>) => update({ ...draft, objectives: draft.objectives.map((item, at) => at === index ? { ...item, ...patch } : item) })
   const updateConstraint = (index: number, patch: Partial<Constraint>) => update({ ...draft, constraints: draft.constraints.map((item, at) => at === index ? { ...item, ...patch } : item) })
   const nextMetric = metrics.find((item) => !draft.objectives.some((objective) => objective.metric === item.value))
   const generate = async () => {
-    if (draft.constraints.some((item) => item.value === null)) {
-      message.warning('请填写约束数值或删除空条件')
-      return
-    }
+    setGenerating(true)
     try {
-      const result = await api.algorithm('policy-optimization', { sceneId, ...draft }) as { values?: PolicyValues }
-      if (!result.values) throw new Error('missing result')
-      setGeneratedValues(result.values)
-    } catch { message.warning('优化求解器尚未接入，无法生成推荐结果') }
+      const constraints = draft.constraints.filter((item) => item.value !== null)
+      const result = await api.algorithm('policy-optimization', { sceneId, objectives: draft.objectives, constraints }) as { values?: PolicyValues }
+      const values = result?.values
+      const fields = [responseCompensation, ...policyCategories.flatMap((category) => category.fields)]
+      const entries = Object.entries(values ?? {})
+      if (!entries.length || !entries.every(([key, value]) => {
+        const field = fields.find((item) => item.key === key)
+        return field && ('options' in field ? field.options.includes(String(value)) :
+          typeof value === 'number' && Number.isFinite(value) && value >= field.min && value <= field.max)
+      })) { message.warning('推荐结果缺少有效参数'); return }
+      setRecommendation({ conditions: draft, values: Object.fromEntries(entries) })
+    } catch (error) {
+      message.warning(error instanceof Error && error.message === 'API 501' ? '课题三优化求解器尚未接入' : '推荐请求失败，请重试')
+    } finally { setGenerating(false) }
   }
 
-  return <section className="scene-panel policy-optimization-panel">
-    <div className="scene-panel-title"><div><Target size={18} /><h3>多目标政策优化推荐</h3></div></div>
+  return <section className="policy-optimization-panel">
+    <div className="scene-panel-title"><div><Target size={18} /><h3>课题三 · 政策参数推荐</h3></div></div>
     {backend.error && <div role="alert">优化条件保存到后端失败。</div>}
     <div className="policy-optimization-heading"><strong>优化目标</strong><Button type="text" size="small" icon={<Plus size={15} />} disabled={!nextMetric} aria-label="添加优化目标" title="添加优化目标" onClick={() => {
       if (nextMetric) update({ ...draft, objectives: [...draft.objectives, { metric: nextMetric.value, direction: nextMetric.direction }] })
@@ -98,7 +114,7 @@ export function PolicyOptimizationPanel({ sceneId, onApply }: { sceneId: string;
         <Button type="text" icon={<Trash2 size={15} />} disabled={draft.objectives.length === 1} aria-label={`删除优化目标 ${index + 1}`} title="删除优化目标" onClick={() => update({ ...draft, objectives: draft.objectives.filter((_, at) => at !== index) })} />
       </div>)}
     </div>
-    <div className="policy-optimization-heading"><strong>约束条件</strong><Button type="text" size="small" icon={<Plus size={15} />} aria-label="添加约束条件" title="添加约束条件" onClick={() => update({ ...draft, constraints: [...draft.constraints, { metric: '区域碳排放量', operator: '≤', value: null }] })} /></div>
+    <div className="policy-optimization-heading"><strong>约束条件</strong><span>留空表示不限</span><Button type="text" size="small" icon={<Plus size={15} />} aria-label="添加约束条件" title="添加约束条件" onClick={() => update({ ...draft, constraints: [...draft.constraints, { metric: '区域碳排放量', operator: '≤', value: null }] })} /></div>
     <div className="policy-optimization-rows">
       {draft.constraints.map((constraint, index) => <div className="policy-optimization-row constraint" key={index}>
         <Select aria-label={`约束条件 ${index + 1} 指标`} value={constraint.metric} options={metrics.map((item) => ({ value: item.value }))} onChange={(metric: Metric) => updateConstraint(index, { metric, operator: metricInfo(metric).direction === 'min' ? '≤' : '≥', value: null })} />
@@ -108,13 +124,14 @@ export function PolicyOptimizationPanel({ sceneId, onApply }: { sceneId: string;
       </div>)}
     </div>
     <div className="policy-optimization-result">
-      <div><strong>推荐政策参数组合</strong><div className="policy-recommendation-actions"><Button onClick={() => void generate()}>生成优化</Button>{generatedValues && <Button type="primary" onClick={() => onApply(generatedValues)}>应用参数</Button>}</div></div>
-      {generatedValues ? <div className="policy-recommendation-list">
-        {policyCategories.map((category) => <div className="policy-recommendation-category" key={category.key}>
+      <div>{generatedValues && <strong>推荐参数</strong>}<div className="policy-recommendation-actions"><Button loading={generating} onClick={() => void generate()}>生成推荐</Button>{generatedValues && <Button onClick={() => onApply(generatedValues)}>采用推荐参数</Button>}</div></div>
+      {generatedValues && <div className="policy-recommendation-list">
+        {generatedValues.compensation !== undefined && <strong>需求响应补偿 {generatedValues.compensation} 元/kWh</strong>}
+        {policyCategories.filter((category) => category.fields.some((field) => generatedValues[field.key] !== undefined)).map((category) => <div className="policy-recommendation-category" key={category.key}>
           <strong>{category.label}</strong>
-          {category.fields.map((field) => <div key={field.key}><span>{field.label}</span><b>{generatedValues[field.key]}{'unit' in field ? field.unit : ''}</b></div>)}
+          {category.fields.filter((field) => generatedValues[field.key] !== undefined).map((field) => <div key={field.key}><span>{field.label}</span><b>{generatedValues[field.key]}{'unit' in field ? field.unit : ''}</b></div>)}
         </div>)}
-      </div> : <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="暂无推荐结果" />}
+      </div>}
     </div>
   </section>
 }

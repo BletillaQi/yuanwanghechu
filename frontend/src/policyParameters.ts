@@ -3,6 +3,8 @@ export type ChoiceField = { key: string; label: string; options: string[] }
 export type PolicyField = NumericField | ChoiceField
 export type PolicyCategory = { key: string; label: string; fields: PolicyField[] }
 export type PolicyValues = Record<string, number | string>
+export type PolicySnapshot = { values: PolicyValues; template: string }
+export const responseCompensation = { key: 'compensation', label: '需求响应补偿', unit: '元/kWh', min: 0, max: 5, step: 0.1 } as const
 
 export const policyCategories: PolicyCategory[] = [
   { key: 'planning', label: '规划', fields: [
@@ -60,19 +62,27 @@ const storageKey = 'yuanwanghechu-policy-parameters-v1'
 export const customPolicyTemplate = '自定义模板'
 export const optimizedPolicyTemplate = '优化推荐'
 
+export function policySource(template: string) {
+  if (template === optimizedPolicyTemplate) return '课题三推荐'
+  if (template === customPolicyTemplate) return '手动配置'
+  return `示例模板（${template}）`
+}
+
 export function policyDefaults(): PolicyValues {
-  return Object.fromEntries(policyCategories.flatMap((category) => category.fields.map((field) =>
-    [field.key, 'options' in field ? field.options[0] : 0])))
+  return { compensation: 0, ...Object.fromEntries(policyCategories.flatMap((category) => category.fields.map((field) =>
+    [field.key, 'options' in field ? field.options[0] : 0]))) }
 }
 
 export function storedPolicyValues(sceneId: string): PolicyValues {
   const values = policyDefaults()
   try {
+    const legacy = JSON.parse(localStorage.getItem('yuanwanghechu-load-response-v1') ?? '{}')?.[sceneId]?.compensation
+    if (typeof legacy === 'number' && legacy >= 0 && legacy <= responseCompensation.max) values.compensation = legacy
     const saved: unknown = JSON.parse(localStorage.getItem(storageKey) ?? '{}')
     if (!saved || typeof saved !== 'object' || Array.isArray(saved)) return values
     const scene = (saved as Record<string, unknown>)[sceneId]
     if (!scene || typeof scene !== 'object' || Array.isArray(scene)) return values
-    for (const field of policyCategories.flatMap((category) => category.fields)) {
+    for (const field of [responseCompensation, ...policyCategories.flatMap((category) => category.fields)]) {
       const value = (scene as Record<string, unknown>)[field.key]
       if ('options' in field ? field.options.includes(value as string) :
         typeof value === 'number' && Number.isFinite(value) && value >= field.min && value <= field.max) {

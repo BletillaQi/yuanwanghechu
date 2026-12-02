@@ -1,7 +1,7 @@
 import { Tag } from 'antd'
 import { GitBranch } from 'lucide-react'
 import type { GameTrace } from './GameEquilibriumPanel'
-import { policyCategories, type PolicyValues } from '../policyParameters'
+import { policyCategories, policySource, type PolicyValues } from '../policyParameters'
 import { evaluationDimensions } from '../data'
 import { ActorEvolutionPlayback } from './ActorEvolutionPlayback'
 
@@ -25,18 +25,18 @@ export function CausalTracePanel({ snapshot, policy, template }: {
     <ol className="causal-trace-list">
       <li className="causal-trace-step">
         <span className="causal-trace-number">01</span><div className="causal-trace-content">
-          <div className="causal-trace-heading"><h4>政策参数设置</h4><Tag>已配置</Tag></div>
-          <p>政策模板：{source} · 五类政策工具参数</p>
-          <details><summary>查看参数快照</summary><div className="causal-policy-groups">{policyCategories.map((category) =>
+          <div className="causal-trace-heading"><h4>政策参数</h4></div>
+          <details><summary>查看参数快照</summary><div className="causal-policy-groups">
+            <div><strong>方案</strong><span>来源：{policySource(source)}</span>{values.compensation !== undefined && <span>需求响应补偿：{values.compensation} 元/kWh</span>}</div>
+            {policyCategories.map((category) =>
             <div key={category.key}><strong>{category.label}</strong>{category.fields.map((field) =>
               <span key={field.key}>{field.label}：{values[field.key]}{'unit' in field ? field.unit : ''}</span>)}</div>)}</div></details>
         </div>
       </li>
       <li className="causal-trace-step">
         <span className="causal-trace-number">02</span><div className="causal-trace-content">
-          <div className="causal-trace-heading"><h4>博弈模型输入</h4><Tag color={game ? 'success' : 'default'}>{game ? '已录入' : '待推演'}</Tag></div>
-          <p>输入来源：手动录入的政策前后主体收益参数。</p>
-          {game && <details><summary>查看政策前后收益输入</summary><div className="causal-input-scroll"><table>
+          <div className="causal-trace-heading"><h4>课题二简化博弈输入</h4><Tag color={game ? 'success' : 'default'}>{game ? '已录入' : '待推演'}</Tag></div>
+          {game && <details><summary>查看主体收益（相对效用分）</summary><div className="causal-input-scroll"><table>
             <thead><tr><th scope="col">主体</th><th scope="col">政策前不参与</th><th scope="col">政策前参与</th><th scope="col">政策前协同增益</th><th scope="col">政策后不参与</th><th scope="col">政策后参与</th><th scope="col">政策后协同增益</th></tr></thead>
             <tbody>{game.actors.map((actor, index) => <tr key={actor}><th scope="row">{actor}</th>
               <td>{score(game.beforeInputs[index].outside)}</td><td>{score(game.beforeInputs[index].inside)}</td><td>{score(game.beforeInputs[index].synergy)}</td>
@@ -48,22 +48,22 @@ export function CausalTracePanel({ snapshot, policy, template }: {
       <li className="causal-trace-step">
         <span className="causal-trace-number">03</span><div className="causal-trace-content">
           <div className="causal-trace-heading"><h4>主体行为演化回放</h4><Tag color={game ? 'success' : 'default'}>{game ? game.trajectory.status : '待推演'}</Tag></div>
-          {game ? <ActorEvolutionPlayback game={game} /> : <p>--</p>}
+          {game && <ActorEvolutionPlayback game={game} />}
         </div>
       </li>
       <li className="causal-trace-step">
         <span className="causal-trace-number">04</span><div className="causal-trace-content">
           <div className="causal-trace-heading"><h4>均衡结果</h4><Tag color={before && after ? 'success' : 'default'}>{game ? before && after ? '已求解' : '未找到纯策略均衡' : '待推演'}</Tag></div>
-          {before && after ? <div className="causal-equilibrium-rows">{game.actors.map((actor, index) => <div key={actor}>
+          {before && after && <div className="causal-equilibrium-rows">{game.actors.map((actor, index) => <div key={actor}>
             <strong>{actor}</strong><span>政策前 {before.strategies[index] ? '参与' : '不参与'} · {score(before.payoffs[index])} 分</span>
             <span>政策后 {after.strategies[index] ? '参与' : '不参与'} · {score(after.payoffs[index])} 分</span>
-          </div>)}</div> : <p>--</p>}
+          </div>)}</div>}
         </div>
       </li>
       <li className="causal-trace-step">
         <span className="causal-trace-number">05</span><div className="causal-trace-content">
           <div className="causal-trace-heading"><h4>效能评估输入</h4><Tag>未提交</Tag></div>
-          <p>{after ? game.actors.map((actor, index) => `${actor}：${after.strategies[index] ? '参与' : '不参与'}`).join(' · ') : '--'}</p>
+          {after && <p>{game.actors.map((actor, index) => `${actor}：${after.strategies[index] ? '参与' : '不参与'}`).join(' · ')}</p>}
         </div>
       </li>
       <li className="causal-trace-step">

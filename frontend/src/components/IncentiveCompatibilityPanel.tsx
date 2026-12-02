@@ -83,7 +83,7 @@ export function IncentiveCompatibilityPanel({ sceneId, revision, onCurrentChange
     </div></div>
     {showMissing && missing.length > 0 && <div className="incentive-check-validation" role="alert">请补齐：{missing.join('、')}</div>}
     {result && <div className="incentive-check-result" role="status">
-      <div><strong>{result.score}%</strong><span>激励相容度（收益不恶化口径）</span></div>
+      <div><strong>{result.score}%</strong><span>收益未恶化的主体占比</span></div>
       <div><strong>可能不配合主体</strong><span>{result.warnings.length ? result.warnings.join('、') : '未发现收益恶化主体'}</span></div>
     </div>}
   </section>

@@ -33,7 +33,7 @@ export function RunningDataOverview({ sceneId, dashboardOverride }: { sceneId: s
   }), [dashboard])
   return (
     <div className="scene-section running-data-section">
-      <div className="scene-section-heading"><div><span>场景运行态势</span><h2>运行数据总览</h2></div><Button onClick={() => setDetailsOpen(true)}>源网荷储配置</Button></div>
+      <div className="scene-section-heading"><h2>运行数据总览</h2><Button onClick={() => setDetailsOpen(true)}>源网荷储配置</Button></div>
       {dashboard ? <>
       <section className="metric-grid">
         {dashboard.metrics.map((metric) => <MetricTile key={metric.label} {...metric} />)}
@@ -43,7 +43,7 @@ export function RunningDataOverview({ sceneId, dashboardOverride }: { sceneId: s
         <article className="panel"><div className="panel-heading"><div><span>{dashboard.composition.eyebrow}</span><h3>{dashboard.composition.title}</h3></div></div><ReactECharts option={mixOption} style={{ height: 310 }} /></article>
       </section>
       <section className="panel running-series-panel">
-        <div className="panel-heading"><div><span>运行时序</span><h3>{seriesView}</h3></div><Segmented options={['储能充放电', '现货市场价格', '气象数据']} value={seriesView} onChange={setSeriesView} /></div>
+        <div className="panel-heading"><div><h3>{seriesView}</h3></div><Segmented options={['储能充放电', '现货市场价格', '气象数据']} value={seriesView} onChange={setSeriesView} /></div>
         {seriesView === '储能充放电' && storageSeries.length > 0 ? <ReactECharts option={{ ...trendOption, series: storageSeries }} style={{ height: 260 }} /> : <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={`暂无${seriesView}数据`} />}
       </section>
       </> : <section className="panel"><Empty description="暂无运行指标与时序数据" /></section>}

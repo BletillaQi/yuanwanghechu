@@ -1,16 +1,12 @@
-import { Button, Checkbox, Empty, Progress, Table, Tag } from 'antd'
+import { Button, Empty, Progress, Table, Tag } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
 import ReactECharts from 'echarts-for-react'
 import { ArrowRight, ChartNoAxesCombined, ClipboardList, FileSpreadsheet, FileText, GitBranch, History, LayoutDashboard, MapPin, Play, Plus, SlidersHorizontal } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { NavLink, Navigate, useLocation, useNavigate, useOutletContext, useParams } from 'react-router-dom'
 import { ScenarioOverviewStrip } from '../components/ScenarioOverviewStrip'
-import { PolicyParameterPanel, type PolicyParameterPanelHandle } from '../components/PolicyParameterPanel'
-import { PolicyOptimizationPanel } from '../components/PolicyOptimizationPanel'
-import { StakeholderBenefitsPanel, type StakeholderBenefitsPanelHandle } from '../components/StakeholderBenefitsPanel'
-import { IncentiveCompatibilityPanel } from '../components/IncentiveCompatibilityPanel'
-import { LoadResponsePanel } from '../components/LoadResponsePanel'
-import { GameEquilibriumPanel, type ConflictComparison } from '../components/GameEquilibriumPanel'
+import { ScenePolicySection } from '../components/ScenePolicySection'
+import type { ConflictComparison } from '../components/GameEquilibriumPanel'
 import { CausalTracePanel, type CausalTraceSnapshot } from '../components/CausalTracePanel'
 import { api, type Task } from '../api'
 import { saveCausalTrace, storedCausalTrace } from '../causalTrace'
@@ -48,15 +44,12 @@ export function SceneWorkspacePage() {
   const { customScenes } = useOutletContext<PrototypeContext>()
   const navigate = useNavigate()
   const [selectedPolicies, setSelectedPolicies] = useState<Record<string, string[]>>({})
-  const [precheckRevision, setPrecheckRevision] = useState(0)
   const [evaluationAttemptSceneId, setEvaluationAttemptSceneId] = useState<string | null>(null)
   const [conflictComparisons, setConflictComparisons] = useState<Record<string, ConflictComparison | null>>({})
   const [traceSnapshots, setTraceSnapshots] = useState<Record<string, CausalTraceSnapshot | null>>({})
   const [openTraceSceneId, setOpenTraceSceneId] = useState<string | null>(null)
   const [backendTasks, setBackendTasks] = useState<Task[]>([])
   const [runtimeDashboards, setRuntimeDashboards] = useState<Record<string, ScenarioDashboardData>>({})
-  const policyPanelRef = useRef<PolicyParameterPanelHandle>(null)
-  const stakeholderPanelRef = useRef<StakeholderBenefitsPanelHandle>(null)
   const scene = [...scenarios, ...customScenes].find((item) => item.id === sceneId)
   useEffect(() => {
     if (section === 'evaluation' && hash === '#evaluation-comparison') {
@@ -151,10 +144,10 @@ export function SceneWorkspacePage() {
     {section === 'data' && <RunningDataOverview sceneId={scene.id} dashboardOverride={runtimeDashboards[scene.id]} />}
 
     {section === 'evaluation' && <div className="scene-section">
-      <div className="scene-section-heading"><div><span>协同治理评估</span><h2>效能评估与对比</h2></div><span className="scene-section-meta">八维指标体系</span></div>
+      <div className="scene-section-heading"><h2>效能评估与对比</h2></div>
       <nav className="scene-flow-nav evaluation-flow-nav" aria-label="效能评估与对比分区">
-        <a href="#evaluation-assessment"><small>01</small><span><strong>单方案效能评估</strong><span>综合评分 · 诊断结论</span></span></a>
-        <a href="#evaluation-comparison"><small>02</small><span><strong>政策前后与方案对比</strong><span>实施效果 · 主体收益</span></span></a>
+        <a href="#evaluation-assessment"><small>01</small><strong>单方案效能评估</strong></a>
+        <a href="#evaluation-comparison"><small>02</small><strong>政策前后与方案对比</strong></a>
       </nav>
       <section id="evaluation-assessment" className="evaluation-flow-group" aria-labelledby="evaluation-assessment-heading">
         <div className="evaluation-assessment-header">
@@ -166,8 +159,8 @@ export function SceneWorkspacePage() {
         <div className="evaluation-flow-content">
           {evaluationAttemptSceneId === scene.id && <span className="evaluation-run-status" role="status">无法执行评估</span>}
           <div className="scene-two-column">
-            <section className="scene-panel score-panel"><div className="scene-panel-title"><div><ChartNoAxesCombined size={18} /><h3>综合效能评分</h3></div><span>百分制</span></div><div className="score-placeholder">--<small>/ 100</small></div><ReactECharts option={radarOption} style={{ height: 280, width: '100%' }} /></section>
-            <section className="scene-panel diagnosis-panel"><div className="scene-panel-title"><div><ClipboardList size={18} /><h3>诊断结论</h3></div><span>短板定位</span></div><Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="暂无效能评估结果" /><div className="scene-focus"><strong>本场景分析重点</strong>{(profile?.focus ?? ['场景数据校验', '仿真结果评估']).map((item) => <span key={item}><ArrowRight size={14} />{item}</span>)}</div></section>
+            <section className="scene-panel score-panel"><div className="scene-panel-title"><div><ChartNoAxesCombined size={18} /><h3>综合效能评分</h3></div></div><div className="score-placeholder">--<small>/ 100</small></div><ReactECharts option={radarOption} style={{ height: 280, width: '100%' }} /></section>
+            <section className="scene-panel diagnosis-panel"><div className="scene-panel-title"><div><ClipboardList size={18} /><h3>诊断结论</h3></div></div><Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="暂无效能评估结果" /><div className="scene-focus"><strong>本场景分析重点</strong>{(profile?.focus ?? ['场景数据校验', '仿真结果评估']).map((item) => <span key={item}><ArrowRight size={14} />{item}</span>)}</div></section>
           </div>
         </div>
       </section>
@@ -175,10 +168,10 @@ export function SceneWorkspacePage() {
         <div className="scene-flow-heading"><span>02</span><h3 id="evaluation-comparison-heading">政策前后与方案对比</h3></div>
         <div className="evaluation-flow-content">
           <section className="comparison-board" aria-label="政策实施前后对比看板">
-            <div className="scene-panel-title"><div><ChartNoAxesCombined size={18} /><h3>政策实施前后对比看板</h3></div><span>同口径对照</span></div>
+            <div className="scene-panel-title"><div><ChartNoAxesCombined size={18} /><h3>政策实施前后对比看板</h3></div></div>
             <div className="comparison-board-columns">
               <section className="scene-panel comparison-board-column" aria-label="政策前状态">
-                <h4>政策前 <small>初始状态</small></h4>
+                <h4>政策前</h4>
                 <div className="comparison-board-score"><span>综合效能得分</span><strong>-- <small>/ 100</small></strong></div>
                 <div className="comparison-board-metrics"><h5>八维效能指标</h5>{evaluationDimensions.map((item) => <div key={item}><span>{item}</span><strong>--</strong></div>)}</div>
                 <div className="comparison-board-conflicts"><h5>原始冲突热点 <span>{beforeConflictCount === undefined ? '--' : `${beforeConflictCount} 处`}</span></h5>
@@ -194,7 +187,7 @@ export function SceneWorkspacePage() {
                 </div>
               </section>
               <section className="scene-panel comparison-board-column" aria-label="政策后状态">
-                <h4>政策后 <small>实施状态</small></h4>
+                <h4>政策后</h4>
                 <div className="comparison-board-score"><span>综合效能得分</span><strong>-- <small>/ 100</small></strong></div>
                 <div className="comparison-board-metrics"><h5>八维效能指标</h5>{evaluationDimensions.map((item) => <div key={item}><span>{item}</span><strong>--</strong></div>)}</div>
                 <div className="comparison-board-conflicts"><h5>消解后冲突态势 <span>{afterConflictCount === undefined ? '--' : `${afterConflictCount} 处待处理`}</span></h5>
@@ -218,54 +211,26 @@ export function SceneWorkspacePage() {
                   <td>{delta === null ? '--' : <Tag color={delta < -1e-9 ? 'error' : delta > 1e-9 ? 'success' : 'default'}>{delta < -1e-9 ? '恶化' : delta > 1e-9 ? '改善' : '不变'}</Tag>}</td></tr>
               })}</tbody>
             </table></div>
-            {worsenedPayoffs !== undefined && <div className="payoff-comparison-summary" role="status">{worsenedPayoffs === 0 ? '所有主体收益均未恶化' : `${worsenedPayoffs} 个主体收益下降，未达到全部主体不恶化目标`}</div>}
+            {worsenedPayoffs !== undefined && <div className="payoff-comparison-summary" role="status">{worsenedPayoffs === 0 ? '所有主体收益均未恶化' : `${worsenedPayoffs} 个主体收益下降`}</div>}
           </section>
         </div>
       </section>
     </div>}
 
-    {section === 'policy' && <div className="scene-section">
-      <div className="scene-section-heading"><div><span>政策模拟与主体行为</span><h2>政策与博弈</h2></div></div>
-      <nav className="scene-flow-nav" aria-label="政策与博弈分区">
-        <a href="#policy-plan"><small>01</small><span><strong>政策方案</strong><span>参数配置 · 优化推荐 · 工具组合</span></span></a>
-        <a href="#policy-response"><small>02</small><span><strong>主体响应</strong><span>利益诉求 · 预校验 · 负荷响应</span></span></a>
-        <a href="#policy-game"><small>03</small><span><strong>均衡与冲突</strong><span>均衡推演 · 冲突消解</span></span></a>
-      </nav>
-      <section id="policy-plan" className="policy-flow-group" aria-labelledby="policy-plan-heading">
-        <div className="scene-flow-heading"><span>01</span><h3 id="policy-plan-heading">政策方案</h3></div>
-        <div className="policy-flow-content">
-          <PolicyParameterPanel key={scene.id} sceneId={scene.id} ref={policyPanelRef} onChange={() => setPrecheckRevision((revision) => revision + 1)} />
-          <div className="policy-plan-secondary">
-            <PolicyOptimizationPanel key={scene.id} sceneId={scene.id} onApply={(values) => policyPanelRef.current?.applyRecommendation(values)} />
-            <section className="scene-panel"><div className="scene-panel-title"><div><SlidersHorizontal size={18} /><h3>政策工具组合</h3></div><span>{currentPolicies.length} 项已选</span></div><Checkbox.Group className="scene-policy-list" value={currentPolicies} onChange={(values) => { const items = values as string[]; setSelectedPolicies((old) => ({ ...old, [scene.id]: items })); void api.saveDocument(scene.id, 'policy-tools', items) }}>{(profile?.policies ?? []).map((item) => <Checkbox key={item} value={item}>{item}</Checkbox>)}</Checkbox.Group>{!profile && <Empty description="暂无场景政策模板" />}</section>
-          </div>
-        </div>
-      </section>
-      <section id="policy-response" className="policy-flow-group" aria-labelledby="policy-response-heading">
-        <div className="scene-flow-heading"><span>02</span><h3 id="policy-response-heading">主体响应</h3></div>
-        <div className="policy-flow-content">
-          <StakeholderBenefitsPanel key={scene.id} sceneId={scene.id} ref={stakeholderPanelRef} onChange={() => setPrecheckRevision((revision) => revision + 1)} />
-          <IncentiveCompatibilityPanel key={scene.id} sceneId={scene.id} revision={precheckRevision} onCurrentChange={(group, value) => stakeholderPanelRef.current?.updateCurrent(group, value)} />
-          <LoadResponsePanel key={scene.id} sceneId={scene.id} onPeakValleyChange={(value) => policyPanelRef.current?.updatePeakValleySpread(value)} />
-        </div>
-      </section>
-      <section id="policy-game" className="policy-flow-group" aria-labelledby="policy-game-heading">
-        <div className="scene-flow-heading"><span>03</span><h3 id="policy-game-heading">均衡与冲突</h3></div>
-        <div className="policy-flow-content">
-          <GameEquilibriumPanel key={scene.id} sceneId={scene.id} actors={comparisonActors}
-            onComparisonChange={(value) => setConflictComparisons((current) => ({ ...current, [scene.id]: value }))}
-            onTraceChange={(game) => {
-              if (!game) return
-              const snapshot = { game, policy: storedPolicyValues(scene.id), template: storedPolicyTemplate(scene.id) }
-              saveCausalTrace(scene.id, snapshot)
-              setTraceSnapshots((current) => ({ ...current, [scene.id]: snapshot }))
-            }} />
-        </div>
-      </section>
-    </div>}
+    {section === 'policy' && <ScenePolicySection key={scene.id} sceneId={scene.id} actors={comparisonActors}
+      availablePolicies={profile?.policies ?? []} currentPolicies={currentPolicies}
+      onToolsChange={(items) => {
+        setSelectedPolicies((current) => ({ ...current, [scene.id]: items }))
+        void api.saveDocument(scene.id, 'policy-tools', items)
+      }}
+      onComparisonChange={(value) => setConflictComparisons((current) => ({ ...current, [scene.id]: value }))}
+      onTraceChange={(snapshot) => {
+        saveCausalTrace(scene.id, snapshot)
+        setTraceSnapshots((current) => ({ ...current, [scene.id]: snapshot }))
+      }} />}
 
     {section === 'trace' && <div className="scene-section">
-      <div className="scene-section-heading"><div><span>仿真过程与任务</span><h2>过程追溯</h2></div>
+      <div className="scene-section-heading"><h2>过程追溯</h2>
         <Button icon={<GitBranch size={16} />} aria-expanded={openTraceSceneId === scene.id}
           onClick={() => setOpenTraceSceneId((current) => current === scene.id ? null : scene.id)}>
           {openTraceSceneId === scene.id ? '收起推演全链条' : '查看推演全链条'}
