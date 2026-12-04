@@ -42,7 +42,7 @@ export const api = {
   createTask: (sceneId: string, name: string, configuration: unknown) => request<Task>('/api/tasks', { method: 'POST', body: JSON.stringify({ sceneId, name, configuration }) }),
   models: () => request<{ name: string; status: string }[]>('/api/models'),
   reports: () => request<unknown[]>('/api/reports'),
-  algorithm: <T = unknown>(kind: string, input: unknown) => request<T>(`/api/algorithms/${kind}`, { method: 'POST', body: JSON.stringify(input) }, kind === 'load-response'),
+  algorithm: <T = unknown>(kind: string, input: unknown) => request<T>(`/api/algorithms/${kind}`, { method: 'POST', body: JSON.stringify(input) }, kind === 'topic2-game'),
   upload: async (file: File): Promise<UploadedFile> => {
     const body = new FormData()
     body.append('file', file)

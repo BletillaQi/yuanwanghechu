@@ -7,7 +7,7 @@ import type { CausalTraceSnapshot } from './CausalTracePanel'
 import { GameEquilibriumPanel, type ConflictComparison } from './GameEquilibriumPanel'
 import { IncentiveCompatibilityPanel } from './IncentiveCompatibilityPanel'
 import { LoadResponsePanel } from './LoadResponsePanel'
-import { VppEventPanel } from './VppEventPanel'
+import { Topic2GamePanel } from './Topic2GamePanel'
 import { PolicyParameterPanel } from './PolicyParameterPanel'
 import { StakeholderBenefitsPanel, type StakeholderBenefitsPanelHandle } from './StakeholderBenefitsPanel'
 
@@ -53,7 +53,7 @@ export function ScenePolicySection({ sceneId, actors, availablePolicies, current
         <IncentiveCompatibilityPanel sceneId={sceneId} revision={precheckRevision} onCurrentChange={(group, value) => stakeholderPanelRef.current?.updateCurrent(group, value)} />
         <LoadResponsePanel sceneId={sceneId} peakValleySpread={Number(policy.values.peakValleySpread)} compensation={Number(policy.values.compensation)}
           onPolicyChange={(key, value) => savePolicy({ ...policy.values, [key]: value })} />
-        {sceneId === 'vpp' && <VppEventPanel compensation={Number(policy.values.compensation)} />}
+        {sceneId === 'vpp' && <Topic2GamePanel />}
       </div>
     </section>
     <section id="policy-game" className="policy-flow-group" aria-labelledby="policy-game-heading">

@@ -13,7 +13,7 @@ import (
 )
 
 var documentKinds = map[string]bool{"optimization": true, "stakeholders": true, "incentive": true, "load-response": true, "game-inputs": true, "policy-tools": true, "runtime-data": true}
-var algorithms = map[string]bool{"policy-optimization": true, "incentive": true, "load-response": true, "efficacy": true, "scenario-simulation": true, "report-generation": true}
+var algorithms = map[string]bool{"policy-optimization": true, "incentive": true, "efficacy": true, "scenario-simulation": true, "report-generation": true}
 
 func (s *Server) registerWorkspaceRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/scenes", s.listScenes)
@@ -28,7 +28,8 @@ func (s *Server) registerWorkspaceRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/tasks", s.createTask)
 	mux.HandleFunc("GET /api/models", s.getModels)
 	mux.HandleFunc("GET /api/reports", s.getReports)
-	mux.HandleFunc("POST /api/algorithms/load-response", s.runLoadResponse)
+	topic2 := &topic2Worker{slot: make(chan struct{}, 1)}
+	mux.HandleFunc("POST /api/algorithms/topic2-game", topic2.serveHTTP)
 	mux.HandleFunc("POST /api/algorithms/{kind}", s.unavailableAlgorithm)
 	mux.HandleFunc("POST /api/uploads", s.uploadFile)
 	mux.HandleFunc("GET /api/uploads/{id}", s.getUpload)
@@ -322,7 +323,7 @@ func (s *Server) createTask(w http.ResponseWriter, r *http.Request) {
 	respond(w, 201, task)
 }
 func (s *Server) getModels(w http.ResponseWriter, r *http.Request) {
-	respond(w, 200, []map[string]string{{"name": "policy-optimization", "status": "not_connected"}, {"name": "game-equilibrium", "status": "ready"}, {"name": "scenario-simulation", "status": "not_connected"}, {"name": "efficacy", "status": "not_connected"}, {"name": "report-generation", "status": "not_connected"}})
+	respond(w, 200, []map[string]string{{"name": "policy-optimization", "status": "not_connected"}, {"name": "game-equilibrium", "status": "ready"}, {"name": "topic2-game", "status": "ready"}, {"name": "scenario-simulation", "status": "not_connected"}, {"name": "efficacy", "status": "not_connected"}, {"name": "report-generation", "status": "not_connected"}})
 }
 func (s *Server) getReports(w http.ResponseWriter, r *http.Request) { respond(w, 200, []any{}) }
 func (s *Server) unavailableAlgorithm(w http.ResponseWriter, r *http.Request) {

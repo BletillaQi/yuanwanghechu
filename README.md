@@ -4,7 +4,7 @@
 
 [前端平台概要设计](docs/FRONTEND_OVERVIEW_DESIGN.md)包含四个课题的模块框架图、子模块职责、主要业务数据流和前端模块间接口。
 
-[课题二虚拟电厂需求响应事件模型](simulation/README.md)提供 C++ 求解器的构建方法、事件 CSV 格式、课题四调用接口与可复算的补偿对比算例。
+[课题二日内交易与储能履约博弈模块](simulation/README.md)提供论文 RA-HMASAC 推演的 Python 调用方法、场景和政策输入、课题四 API 与政策对比算例。
 
 ## 待定功能
 1. 系统设置

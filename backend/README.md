@@ -31,9 +31,10 @@ Endpoints:
 - `POST /api/uploads` (`multipart/form-data`, field `file`, up to 5 MB,
   `.csv`, `.bpa` or `.cime`); `GET /api/uploads/{id}` retrieves the file
 - `GET /api/models`, `GET /api/reports`
-- `POST /api/algorithms/load-response` runs the C++ VPP event solver with an
-  uploaded event CSV, a settlement unit, and up to four policy rates. Build and
-  request instructions are in the [event model guide](../simulation/README.md).
+- `POST /api/algorithms/topic2-game` evaluates one scene and one policy using
+  the paper's RA-HMASAC actors and constrained market clearing. The backend
+  starts a local Python worker on demand and reuses it across requests. See the
+  [model guide](../simulation/README.md) for setup, inputs, outputs and validation.
 - Other registered `POST /api/algorithms/{kind}` routes return `501 not_implemented` until the
   corresponding optimization, simulation, evaluation or report engine is wired
 

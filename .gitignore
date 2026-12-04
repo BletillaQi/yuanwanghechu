@@ -56,6 +56,8 @@ pnpm-debug.log*
 *.pdb
 
 # Runtime-generated platform data
+/simulation/.venv/
+__pycache__/
 /backend/data/
 /runtime/
 /storage/uploads/
