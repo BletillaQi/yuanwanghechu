@@ -1,0 +1,7 @@
+cmake_minimum_required(VERSION 3.16)
+project(vpp_response LANGUAGES CXX)
+add_executable(topic2-response response/main.cpp response/event.cpp response/solver.cpp)
+target_compile_features(topic2-response PRIVATE cxx_std_17)
+if(MINGW)
+  target_link_options(topic2-response PRIVATE -static)
+endif()

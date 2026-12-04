@@ -1,0 +1,80 @@
+{
+  "experiment_data_unchanged": true,
+  "simulation_and_learning_source_unchanged": true,
+  "figures": [
+    {
+      "file": "fig01_training.pdf",
+      "chinese_captions": [
+        "（a）验证集交易利润",
+        "（b）申报出清修正"
+      ],
+      "png_decoded": true,
+      "svg_text_outlined": true
+    },
+    {
+      "file": "fig02_returns.pdf",
+      "chinese_captions": [
+        "（a）运营商利润",
+        "（b）用户总净效用",
+        "（c）储能商总利润",
+        "（d）社会福利"
+      ],
+      "png_decoded": true,
+      "svg_text_outlined": true
+    },
+    {
+      "file": "fig03_dispatch.pdf",
+      "chinese_captions": [
+        "（a）实际成交电量平衡",
+        "（b）配电网运行约束"
+      ],
+      "png_decoded": true,
+      "svg_text_outlined": true
+    },
+    {
+      "file": "fig04_storage.pdf",
+      "chinese_captions": [
+        "（a）储能荷电状态变化",
+        "（b）充放电量（放正充负）"
+      ],
+      "png_decoded": true,
+      "svg_text_outlined": true
+    },
+    {
+      "file": "fig05_renewables.pdf",
+      "chinese_captions": [
+        "（a）交易利润变化",
+        "（b）新能源消纳情况"
+      ],
+      "png_decoded": true,
+      "svg_text_outlined": true
+    },
+    {
+      "file": "fig06_reputation.pdf",
+      "chinese_captions": [
+        "（a）合同未交付电量",
+        "（b）储能交易参与规模"
+      ],
+      "png_decoded": true,
+      "svg_text_outlined": true
+    },
+    {
+      "file": "fig07_deviations.pdf",
+      "chinese_captions": [
+        "（a）跟随者单边策略偏离",
+        "（b）考虑下层响应的上层偏离"
+      ],
+      "png_decoded": true,
+      "svg_text_outlined": true
+    },
+    {
+      "file": "fig08_scalability.pdf",
+      "chinese_captions": [
+        "（a）训练计算开销",
+        "（b）在线执行开销"
+      ],
+      "png_decoded": true,
+      "svg_text_outlined": true
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+test_follower_conditions_on_new_quote (test_learning.LearningTests.test_follower_conditions_on_new_quote) ... ok
+test_update_levels_are_isolated_and_nonzero (test_learning.LearningTests.test_update_levels_are_isolated_and_nonzero) ... ok
+test_balance_bounds_settlement_and_terminal (test_physics.PhysicsTests.test_balance_bounds_settlement_and_terminal) ... ok
+test_end_of_horizon_recovery (test_physics.PhysicsTests.test_end_of_horizon_recovery) ... ok
+test_reputation_changes_contract_not_physical_capacity (test_physics.PhysicsTests.test_reputation_changes_contract_not_physical_capacity) ... ok
+test_seed_reproducibility (test_physics.PhysicsTests.test_seed_reproducibility) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 1.221s
+
+OK

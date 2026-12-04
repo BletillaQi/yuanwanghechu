@@ -31,7 +31,10 @@ Endpoints:
 - `POST /api/uploads` (`multipart/form-data`, field `file`, up to 5 MB,
   `.csv`, `.bpa` or `.cime`); `GET /api/uploads/{id}` retrieves the file
 - `GET /api/models`, `GET /api/reports`
-- `POST /api/algorithms/{kind}` returns `501 not_implemented` until the
+- `POST /api/algorithms/load-response` runs the C++ VPP event solver with an
+  uploaded event CSV, a settlement unit, and up to four policy rates. Build and
+  request instructions are in the [event model guide](../simulation/README.md).
+- Other registered `POST /api/algorithms/{kind}` routes return `501 not_implemented` until the
   corresponding optimization, simulation, evaluation or report engine is wired
 
 The game request contains `actors` plus `before` and `after` arrays of

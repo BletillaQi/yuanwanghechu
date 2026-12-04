@@ -1,0 +1,35 @@
+{
+  "evaluation": {
+    "rows": 90,
+    "checks": {
+      "balance": true,
+      "voltage": true,
+      "lines": true,
+      "terminal": true,
+      "unserved": true,
+      "finite": true
+    }
+  },
+  "renewable_sweep": {
+    "rows": 450,
+    "checks": {
+      "balance": true,
+      "voltage": true,
+      "lines": true,
+      "terminal": true,
+      "unserved": true,
+      "finite": true
+    }
+  },
+  "risk_sweep": {
+    "rows": 360,
+    "checks": {
+      "balance": true,
+      "voltage": true,
+      "lines": true,
+      "terminal": true,
+      "unserved": true,
+      "finite": true
+    }
+  }
+}

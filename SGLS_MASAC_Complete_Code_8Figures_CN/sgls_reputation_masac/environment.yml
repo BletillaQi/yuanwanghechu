@@ -1,0 +1,12 @@
+name: sgls_masac
+channels:
+  - conda-forge
+dependencies:
+  - python=3.11
+  - pip
+  - numpy
+  - scipy
+  - pandas
+  - matplotlib
+  - pip:
+      - torch>=2.2,<3

@@ -1,0 +1,18 @@
+{
+  "source": "source_manuscript.docx",
+  "output": "源网荷储论文_中文图表与实验完整版.docx",
+  "native_math_objects": 217,
+  "preserved_source_figures": 2,
+  "added_experimental_figures": 8,
+  "brace_repairs": 12,
+  "experimental_data": "outputs/verification/data",
+  "training_episodes": 80,
+  "training_seeds": [
+    11,
+    23,
+    37
+  ],
+  "high_risk_shortfall_reduction_pct": 50.57652114856932,
+  "high_risk_commitment_reduction_pct": 31.220640611937057,
+  "leader_tested_gain_reduction_pct": 10.007508357140027
+}

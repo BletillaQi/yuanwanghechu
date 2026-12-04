@@ -28,6 +28,7 @@ func (s *Server) registerWorkspaceRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/tasks", s.createTask)
 	mux.HandleFunc("GET /api/models", s.getModels)
 	mux.HandleFunc("GET /api/reports", s.getReports)
+	mux.HandleFunc("POST /api/algorithms/load-response", s.runLoadResponse)
 	mux.HandleFunc("POST /api/algorithms/{kind}", s.unavailableAlgorithm)
 	mux.HandleFunc("POST /api/uploads", s.uploadFile)
 	mux.HandleFunc("GET /api/uploads/{id}", s.getUpload)

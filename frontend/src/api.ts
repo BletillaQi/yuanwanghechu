@@ -11,9 +11,12 @@ export type TraceResponse = {
 export type Task = { id: string; sceneId: string; name: string; status: string; phase: string; progress: number; updated: string; configuration: unknown }
 export type UploadedFile = { id: string; name: string; size: number }
 
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
+async function request<T>(path: string, init?: RequestInit, showReason = false): Promise<T> {
   const response = await fetch(path, { ...init, headers: { 'Content-Type': 'application/json', ...init?.headers } })
-  if (!response.ok) throw new Error(`API ${response.status}`)
+  if (!response.ok) {
+    const detail = showReason ? await response.json().catch(() => null) : null
+    throw new Error(typeof detail?.error === 'string' ? detail.error : `API ${response.status}`)
+  }
   return response.json() as Promise<T>
 }
 
@@ -39,7 +42,7 @@ export const api = {
   createTask: (sceneId: string, name: string, configuration: unknown) => request<Task>('/api/tasks', { method: 'POST', body: JSON.stringify({ sceneId, name, configuration }) }),
   models: () => request<{ name: string; status: string }[]>('/api/models'),
   reports: () => request<unknown[]>('/api/reports'),
-  algorithm: (kind: string, input: unknown) => request<unknown>(`/api/algorithms/${kind}`, { method: 'POST', body: JSON.stringify(input) }),
+  algorithm: <T = unknown>(kind: string, input: unknown) => request<T>(`/api/algorithms/${kind}`, { method: 'POST', body: JSON.stringify(input) }, kind === 'load-response'),
   upload: async (file: File): Promise<UploadedFile> => {
     const body = new FormData()
     body.append('file', file)

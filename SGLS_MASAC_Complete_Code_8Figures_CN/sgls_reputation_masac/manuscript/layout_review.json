@@ -1,0 +1,39 @@
+{
+  "rendered_pages": 24,
+  "visually_reviewed_pages": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24
+  ],
+  "experimental_figures": 8,
+  "source_figures": 2,
+  "native_math_objects": 217,
+  "checks": [
+    "Chinese labels and below-panel captions",
+    "No observed clipping or overlap",
+    "Figure and table placement",
+    "Editable source equations retained"
+  ],
+  "remaining_scope": "80 episodes x 3 seeds verification budget; references and target-journal template require final author review"
+}
