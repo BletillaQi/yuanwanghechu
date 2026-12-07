@@ -1,0 +1,305 @@
+{
+  "offshore": {
+    "label": "海上风电",
+    "actors": [
+      [
+        "海上风电运营商",
+        [
+          "维持开发",
+          "扩建风电"
+        ]
+      ],
+      [
+        "电网公司",
+        [
+          "维持送出",
+          "扩建送出"
+        ]
+      ],
+      [
+        "大用户",
+        [
+          "常规采购",
+          "增加绿电采购"
+        ]
+      ]
+    ],
+    "fields": [
+      {
+        "key": "greenQuota",
+        "label": "绿证配额",
+        "tool": "绿证配额",
+        "unit": "%",
+        "min": 0,
+        "max": 100,
+        "step": 1,
+        "initial": 0,
+        "scale": 0.01,
+        "quantityUnit": "全额配额结算基数（元）"
+      },
+      {
+        "key": "subsidyRatio",
+        "label": "投资补贴比例",
+        "tool": "补贴退坡",
+        "unit": "%",
+        "min": 0,
+        "max": 100,
+        "step": 1,
+        "initial": 0,
+        "scale": 0.01,
+        "quantityUnit": "符合补贴条件的投资额（元）"
+      },
+      {
+        "key": "exportTariff",
+        "label": "送出结算单价",
+        "tool": "送出方案",
+        "unit": "元/kWh",
+        "min": 0,
+        "max": 5,
+        "step": 0.01,
+        "initial": 0,
+        "scale": 1,
+        "quantityUnit": "送出电量（kWh）"
+      }
+    ]
+  },
+  "island": {
+    "label": "海岛微电网",
+    "actors": [
+      [
+        "微电网运营商",
+        [
+          "维持运行",
+          "增加清洁供能"
+        ]
+      ],
+      [
+        "岛内用户",
+        [
+          "常规用电",
+          "参与柔性用电"
+        ]
+      ],
+      [
+        "储能投资商",
+        [
+          "维持容量",
+          "增配储能"
+        ]
+      ]
+    ],
+    "fields": [
+      {
+        "key": "capacityPayment",
+        "label": "储能容量补偿单价",
+        "tool": "储能容量补偿",
+        "unit": "元/kW·周期",
+        "min": 0,
+        "max": 10000,
+        "step": 1,
+        "initial": 0,
+        "scale": 1,
+        "quantityUnit": "可补偿储能容量（kW）"
+      },
+      {
+        "key": "gridTariff",
+        "label": "微电网并网电价",
+        "tool": "微电网并网电价",
+        "unit": "元/kWh",
+        "min": 0,
+        "max": 5,
+        "step": 0.01,
+        "initial": 0,
+        "scale": 1,
+        "quantityUnit": "并网交易电量（kWh）"
+      }
+    ]
+  },
+  "distribution": {
+    "label": "主动配电网",
+    "actors": [
+      [
+        "分布式光伏业主",
+        [
+          "维持装机",
+          "增加接入"
+        ]
+      ],
+      [
+        "配电网公司",
+        [
+          "维持网架",
+          "配网增容"
+        ]
+      ],
+      [
+        "储能运营商",
+        [
+          "常规运行",
+          "提供灵活性"
+        ]
+      ]
+    ],
+    "fields": [
+      {
+        "key": "connectionFee",
+        "label": "并网容量结算单价",
+        "tool": "并网管理政策",
+        "unit": "元/kW·周期",
+        "min": 0,
+        "max": 10000,
+        "step": 1,
+        "initial": 0,
+        "scale": 1,
+        "quantityUnit": "接入容量（kW）"
+      },
+      {
+        "key": "flexibilityPrice",
+        "label": "灵活性服务补偿单价",
+        "tool": "灵活性资源激励",
+        "unit": "元/kWh",
+        "min": 0,
+        "max": 5,
+        "step": 0.01,
+        "initial": 0,
+        "scale": 1,
+        "quantityUnit": "灵活性服务电量（kWh）"
+      }
+    ]
+  },
+  "weather": {
+    "label": "极端天气",
+    "actors": [
+      [
+        "电网公司",
+        [
+          "常规防护",
+          "加固设备"
+        ]
+      ],
+      [
+        "政府",
+        [
+          "常规保障",
+          "增加应急保障"
+        ]
+      ],
+      [
+        "保险机构",
+        [
+          "基础承保",
+          "扩展承保"
+        ]
+      ]
+    ],
+    "fields": [
+      {
+        "key": "subsidyRatio",
+        "label": "投资补贴比例",
+        "tool": "防灾投资补贴",
+        "unit": "%",
+        "min": 0,
+        "max": 100,
+        "step": 1,
+        "initial": 0,
+        "scale": 0.01,
+        "quantityUnit": "符合补贴条件的防灾投资额（元）"
+      },
+      {
+        "key": "insurancePremiumRate",
+        "label": "灾害保险费率",
+        "tool": "灾害保险机制",
+        "unit": "%",
+        "min": 0,
+        "max": 100,
+        "step": 0.1,
+        "initial": 0,
+        "scale": 0.01,
+        "quantityUnit": "承保资产价值（元）"
+      },
+      {
+        "key": "insuranceCoverage",
+        "label": "灾害保险赔付比例",
+        "tool": "灾害保险机制",
+        "unit": "%",
+        "min": 0,
+        "max": 100,
+        "step": 1,
+        "initial": 0,
+        "scale": 0.01,
+        "quantityUnit": "周期内预期可赔损失（元）"
+      }
+    ]
+  },
+  "carbon": {
+    "label": "电碳市场",
+    "actors": [
+      [
+        "火电商",
+        [
+          "常规生产",
+          "减排改造"
+        ]
+      ],
+      [
+        "新能源电商",
+        [
+          "常规交易",
+          "扩大绿电交易"
+        ]
+      ],
+      [
+        "碳交易商",
+        [
+          "常规履约",
+          "增加配额交易"
+        ]
+      ],
+      [
+        "大用户",
+        [
+          "常规采购",
+          "低碳采购"
+        ]
+      ]
+    ],
+    "fields": [
+      {
+        "key": "carbonPrice",
+        "label": "碳交易价格",
+        "tool": "碳税与碳配额",
+        "unit": "元/t",
+        "min": 0,
+        "max": 300,
+        "step": 1,
+        "initial": 0,
+        "scale": 1,
+        "quantityUnit": "扣除免费配额后的结算碳量（t）"
+      },
+      {
+        "key": "greenCertificatePrice",
+        "label": "绿证交易价格",
+        "tool": "绿证交易",
+        "unit": "元/MWh",
+        "min": 0,
+        "max": 1000,
+        "step": 1,
+        "initial": 0,
+        "scale": 1,
+        "quantityUnit": "绿证对应电量（MWh）"
+      },
+      {
+        "key": "cbamPrice",
+        "label": "CBAM 碳成本单价",
+        "tool": "CBAM 应对",
+        "unit": "元/t",
+        "min": 0,
+        "max": 2000,
+        "step": 1,
+        "initial": 0,
+        "scale": 1,
+        "quantityUnit": "扣除已付碳成本后的应计碳量（t）"
+      }
+    ]
+  }
+}

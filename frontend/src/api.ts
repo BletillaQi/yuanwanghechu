@@ -1,6 +1,7 @@
 import type { ActorPayoff, Equilibrium, Trajectory } from './gameEquilibrium'
 import type { PolicySnapshot, PolicyValues } from './policyParameters'
 import type { CustomScene } from './prototypeScenes'
+import type { MarketRun, MarketRunInfo, Scheme } from './marketRuns'
 
 export type GameResponse = { before: Equilibrium[]; after: Equilibrium[]; trajectory: Trajectory }
 export type TraceResponse = {
@@ -23,6 +24,9 @@ async function request<T>(path: string, init?: RequestInit, showReason = false):
 const scenePath = (id: string) => `/api/scenes/${encodeURIComponent(id)}`
 
 export const api = {
+  marketRuns: (sceneId: string) => request<MarketRunInfo[]>(scenePath(sceneId) + '/policy-runs'),
+  marketRun: (sceneId: string, id: string) => request<MarketRun>(scenePath(sceneId) + '/policy-runs/' + encodeURIComponent(id)),
+  evaluateScheme: (sceneId: string, scheme: Scheme) => request<MarketRun>(scenePath(sceneId) + '/policy-runs', { method: 'POST', body: JSON.stringify(scheme) }, true),
   policy: (id: string) => request<{ values: PolicyValues; template: string }>(`${scenePath(id)}/policy`),
   savePolicy: (id: string, values: PolicyValues, template: string) => request(`${scenePath(id)}/policy`, {
     method: 'PUT', body: JSON.stringify({ values, template }),
@@ -35,14 +39,14 @@ export const api = {
   status: (id: string) => request<{ manual: string }>(`${scenePath(id)}/status`),
   saveStatus: (id: string, manual: string) => request(`${scenePath(id)}/status`, { method: 'PUT', body: JSON.stringify({ manual }) }),
   document: <T>(id: string, kind: string) => request<T>(`${scenePath(id)}/documents/${kind}`),
-  saveDocument: <T>(id: string, kind: string, value: T) => request<T>(`${scenePath(id)}/documents/${kind}`, { method: 'PUT', body: JSON.stringify(value) }),
+  saveDocument: <T>(id: string, kind: string, value: T, signal?: AbortSignal) => request<T>(`${scenePath(id)}/documents/${kind}`, { method: 'PUT', body: JSON.stringify(value), signal }),
   setupDraft: <T>() => request<T>('/api/setup-draft'),
   saveSetupDraft: <T>(value: T) => request<T>('/api/setup-draft', { method: 'PUT', body: JSON.stringify(value) }),
   tasks: (sceneId?: string) => request<Task[]>(`/api/tasks${sceneId ? `?sceneId=${encodeURIComponent(sceneId)}` : ''}`),
   createTask: (sceneId: string, name: string, configuration: unknown) => request<Task>('/api/tasks', { method: 'POST', body: JSON.stringify({ sceneId, name, configuration }) }),
   models: () => request<{ name: string; status: string }[]>('/api/models'),
   reports: () => request<unknown[]>('/api/reports'),
-  algorithm: <T = unknown>(kind: string, input: unknown) => request<T>(`/api/algorithms/${kind}`, { method: 'POST', body: JSON.stringify(input) }, kind === 'topic2-game'),
+  algorithm: <T = unknown>(kind: string, input: unknown, signal?: AbortSignal) => request<T>(`/api/algorithms/${kind}`, { method: 'POST', body: JSON.stringify(input), signal }, kind === 'topic2-game'),
   upload: async (file: File): Promise<UploadedFile> => {
     const body = new FormData()
     body.append('file', file)

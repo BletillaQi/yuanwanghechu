@@ -153,11 +153,11 @@ func (w *topic2Worker) serveHTTP(writer http.ResponseWriter, r *http.Request) {
 	reply, err := w.evaluate(ctx, body)
 	if err != nil {
 		if ctx.Err() != nil {
-			reject(writer, 504, "课题二推演超时或取消")
+			reject(writer, 504, "日内市场推演超时或取消")
 			return
 		}
 		log.Printf("topic2 worker: %v", err)
-		reject(writer, 503, "无法运行课题二模型，请检查 Python 环境、依赖和模型目录")
+		reject(writer, 503, "无法运行日内市场模型，请检查 Python 环境、依赖和模型目录")
 		return
 	}
 	respond(writer, reply.Status, reply.Data)

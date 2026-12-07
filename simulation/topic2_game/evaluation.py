@@ -80,7 +80,7 @@ def prepare_market(scene, threshold):
     return market, canonical, digest
 
 
-def evaluate_policy(scene, policy):
+def evaluate_policy(scene, policy, *, contract=None):
     """Run 24 one-hour slots. Identical scene inputs give policies identical random draws."""
     fields(policy, ("id", "minStorageReputation", "retailPriceYuanPerKwh",
                     "storagePurchasePriceYuanPerKwh"), "policy")
@@ -98,8 +98,15 @@ def evaluate_policy(scene, policy):
     for _ in range(market.cfg.horizon):
         moves = action(market, observations, applied.get("retailPriceYuanPerKwh"),
                        applied.get("storagePurchasePriceYuanPerKwh"))
+        if contract:
+            contract.adjust_requests(market, moves)
         observations, _, _, info = market.step(moves)
-        revenue = info["agent_returns"]
+        revenue = info["agent_returns"].copy()
+        qualified = contract.settlement(info["slot"], info["user_demand"]) if contract else np.zeros(market.n)
+        payment = qualified * contract.rate if contract else qualified
+        resource_payment = payment * contract.share if contract else payment
+        revenue[0] += (payment - resource_payment).sum()
+        revenue[1:1+market.n] += resource_payment
         daily_returns += revenue
         intervals.append({
             "hour": int(info["hour"]), "retailPriceYuanPerKwh": float(info["pa"]),
@@ -110,7 +117,9 @@ def evaluate_policy(scene, policy):
             "renewableUsedKwh": float(info["renewable_used"]),
             "chargeKwh": float(info["charge"]), "deliveredKwh": float(info["discharge"]),
             "contractKwh": float(info["contract_discharge"]), "shortfallKwh": float(info["shortfall"]),
-            "operatorProfitYuan": float(revenue[0]), "userUtilityYuan": float(info["user_utility"]),
+            "qualifiedResponseKwh": float(qualified.sum()), "gridCompensationYuan": float(payment.sum()),
+            "resourceCompensationYuan": float(resource_payment.sum()),
+            "operatorProfitYuan": float(revenue[0]), "userUtilityYuan": float(revenue[1:1+market.n].sum()),
             "storageProfitYuan": float(info["storage_profit"]), "socialWelfareYuan": float(info["social_welfare"]),
             "balanceResidualKwh": float(info["balance_residual"]), "minVoltagePu": float(info["voltage_min"]),
             "maxVoltagePu": float(info["voltage_max"]), "maxLineLoading": float(info["line_loading"]),
@@ -124,7 +133,8 @@ def evaluate_policy(scene, policy):
         })
     sums = ("contractKwh", "deliveredKwh", "shortfallKwh", "demandKwh", "gridKwh",
             "renewableUsedKwh", "renewableAvailableKwh", "chargeKwh", "operatorProfitYuan",
-            "userUtilityYuan", "storageProfitYuan", "socialWelfareYuan")
+            "userUtilityYuan", "storageProfitYuan", "socialWelfareYuan", "qualifiedResponseKwh",
+            "gridCompensationYuan", "resourceCompensationYuan")
     daily = {key: sum(row[key] for row in intervals) for key in sums}
     daily["userUtilitiesYuan"] = daily_returns[1:1+market.n].tolist()
     daily["storageProfitsYuan"] = daily_returns[1+market.n:].tolist()

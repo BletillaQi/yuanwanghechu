@@ -31,6 +31,7 @@ Endpoints:
 - `POST /api/uploads` (`multipart/form-data`, field `file`, up to 5 MB,
   `.csv`, `.bpa` or `.cime`); `GET /api/uploads/{id}` retrieves the file
 - `GET /api/models`, `GET /api/reports`
+- `GET|POST /api/scenes/{sceneId}/policy-runs` lists or evaluates policies for the six built-in scenes, with paired baseline and candidate results. `GET /api/scenes/{sceneId}/policy-runs/{runId}` returns frozen inputs and model-specific settlements. Inputs and history are isolated by scene. The workspace now submits model=asset-policy with the five policy categories in values and asset-policy-v1 raw scene data. The Python adapter generates operational outcomes and payoffs before solving the constrained game. Explicit payoff-table and paper VPP requests without this model selector remain compatible. Their `market-context` input is required; unavailable data returns 422. Legacy records without sceneId remain VPP records.
 - `POST /api/algorithms/topic2-game` evaluates one scene and one policy using
   the paper's RA-HMASAC actors and constrained market clearing. The backend
   starts a local Python worker on demand and reuses it across requests. See the
@@ -38,7 +39,7 @@ Endpoints:
 - Other registered `POST /api/algorithms/{kind}` routes return `501 not_implemented` until the
   corresponding optimization, simulation, evaluation or report engine is wired
 
-The game request contains `actors` plus `before` and `after` arrays of
+The separate manual-payoff game request contains `actors` plus `before` and `after` arrays of
 `{outside, inside, synergy}`. It returns pure-strategy equilibria and the
 post-policy sequential best-response trajectory. Policy parameters are stored
 as provided; they are **not** automatically mapped to game payoffs. There is

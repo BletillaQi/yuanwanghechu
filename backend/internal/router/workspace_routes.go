@@ -12,7 +12,7 @@ import (
 	"time"
 )
 
-var documentKinds = map[string]bool{"optimization": true, "stakeholders": true, "incentive": true, "load-response": true, "game-inputs": true, "policy-tools": true, "runtime-data": true}
+var documentKinds = map[string]bool{"optimization": true, "stakeholders": true, "incentive": true, "load-response": true, "game-inputs": true, "policy-tools": true, "runtime-data": true, "market-context": true}
 var algorithms = map[string]bool{"policy-optimization": true, "incentive": true, "efficacy": true, "scenario-simulation": true, "report-generation": true}
 
 func (s *Server) registerWorkspaceRoutes(mux *http.ServeMux) {
@@ -30,6 +30,9 @@ func (s *Server) registerWorkspaceRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/reports", s.getReports)
 	topic2 := &topic2Worker{slot: make(chan struct{}, 1)}
 	mux.HandleFunc("POST /api/algorithms/topic2-game", topic2.serveHTTP)
+	mux.HandleFunc("GET /api/scenes/{id}/policy-runs", s.listMarketRuns)
+	mux.HandleFunc("POST /api/scenes/{id}/policy-runs", s.runMarket(topic2))
+	mux.HandleFunc("GET /api/scenes/{id}/policy-runs/{run}", s.getMarketRun)
 	mux.HandleFunc("POST /api/algorithms/{kind}", s.unavailableAlgorithm)
 	mux.HandleFunc("POST /api/uploads", s.uploadFile)
 	mux.HandleFunc("GET /api/uploads/{id}", s.getUpload)

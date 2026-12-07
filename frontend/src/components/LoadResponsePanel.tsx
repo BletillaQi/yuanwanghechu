@@ -1,9 +1,12 @@
-import { InputNumber, Slider } from 'antd'
+import { Button, Empty, InputNumber, Slider } from 'antd'
 import ReactECharts from 'echarts-for-react'
 import { Activity } from 'lucide-react'
 import { useState } from 'react'
 import { responseCompensation } from '../policyParameters'
 import { useSceneDocument } from '../useSceneDocument'
+
+import type { MarketRun } from '../marketRuns'
+import { MarketResponse } from './MarketResults'
 
 type ResponseValues = { compensation: number; carbonPoints: number; socialResponsibility: number }
 type ResponseKey = keyof ResponseValues | 'peakValleySpread'
@@ -39,10 +42,12 @@ function storedResponse(sceneId: string): ResponseValues {
   return values
 }
 
-export function LoadResponsePanel({ sceneId, compensation, peakValleySpread, onPolicyChange }: {
+export function LoadResponsePanel({ sceneId, compensation, peakValleySpread, onPolicyChange, market }: {
+  market?: MarketRun | null
   sceneId: string; compensation: number; peakValleySpread: number
   onPolicyChange: (key: 'compensation' | 'peakValleySpread', value: number) => void
 }) {
+  const [view, setView] = useState('settlement')
   const [saved, setValues] = useState(() => storedResponse(sceneId))
   const backend = useSceneDocument<ResponseValues>(sceneId, 'load-response', setValues)
   const values = { ...saved, compensation }
@@ -77,8 +82,13 @@ export function LoadResponsePanel({ sceneId, compensation, peakValleySpread, onP
     ],
   }
 
+  if (market !== undefined && view === 'settlement') return <section className="scene-panel load-response-panel">
+    <div className="scene-panel-title"><div><Activity size={18}/><h3>负荷侧动态响应模拟</h3></div><Button onClick={() => setView('illustration')}>激励参数与曲线示意</Button></div>
+    {market ? <MarketResponse run={market}/> : <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={sceneId === 'vpp' ? '运行推演后显示政策前后负荷曲线' : '运行推演后显示政策前后主体策略响应'}/>}
+  </section>
   return <section className="scene-panel load-response-panel">
     <div className="scene-panel-title"><div><Activity size={18} /><h3>负荷侧动态响应模拟</h3></div><span>归一化曲线示意</span></div>
+    {market !== undefined && <Button onClick={() => setView('settlement')}>查看推演响应结果</Button>}
     {backend.error && <div role="alert">负荷响应参数保存到后端失败。</div>}
     <div className="load-response-groups">{groups.map((group) => <div className="load-response-group" key={group.title}>
       <h4>{group.title}</h4>

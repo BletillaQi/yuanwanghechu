@@ -61,7 +61,24 @@ type Upload struct {
 	Name string `json:"name"`
 	Size int64  `json:"size"`
 }
+type MarketRunInfo struct {
+	SceneID      string          `json:"sceneId"`
+	ID           string          `json:"id"`
+	CreatedAt    string          `json:"createdAt"`
+	Scheme       json.RawMessage `json:"scheme"`
+	SceneName    string          `json:"sceneName"`
+	SceneHash    string          `json:"sceneHash"`
+	RuleVersion  string          `json:"ruleVersion"`
+	ModelVersion string          `json:"modelVersion"`
+	Before       json.RawMessage `json:"before"`
+	After        json.RawMessage `json:"after"`
+}
+type MarketRun struct {
+	MarketRunInfo
+	Detail json.RawMessage `json:"detail"`
+}
 type Data struct {
+	MarketRuns      []MarketRun                           `json:"marketRuns,omitempty"`
 	Policies        map[string]Policy                     `json:"policies"`
 	Traces          map[string]Trace                      `json:"traces"`
 	Documents       map[string]map[string]json.RawMessage `json:"documents"`

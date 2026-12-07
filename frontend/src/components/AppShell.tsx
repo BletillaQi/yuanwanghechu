@@ -119,6 +119,7 @@ export function AppShell({ onExitDemo }: { onExitDemo: () => void }) {
             <span className="topbar-user"><span className="topbar-user-dot" />访客</span>
             <Dropdown menu={{ items: [
               { key: 'new', icon: <Plus size={15} />, label: '新建仿真任务', onClick: () => navigate('/new', { state: { sceneId } }) },
+              { key: 'evaluation', icon: <LayoutDashboard size={15} />, label: '方案评估', onClick: () => navigate('/evaluation') },
               { key: 'reports', icon: <FileText size={15} />, label: '报告中心', onClick: () => navigate('/reports') },
               { key: 'models', icon: <Settings2 size={15} />, label: '模型总控', onClick: () => navigate('/models') },
               { key: 'users', label: '用户管理', onClick: () => navigate('/users') },

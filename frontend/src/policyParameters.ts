@@ -1,3 +1,5 @@
+import { modelFields } from './policyModels'
+
 export type NumericField = { key: string; label: string; unit: string; min: number; max: number; step: number }
 export type ChoiceField = { key: string; label: string; options: string[] }
 export type PolicyField = NumericField | ChoiceField
@@ -63,14 +65,14 @@ export const customPolicyTemplate = '自定义模板'
 export const optimizedPolicyTemplate = '优化推荐'
 
 export function policySource(template: string) {
-  if (template === optimizedPolicyTemplate) return '课题三推荐'
+  if (template === optimizedPolicyTemplate) return '目标优化推荐'
   if (template === customPolicyTemplate) return '手动配置'
   return `示例模板（${template}）`
 }
 
 export function policyDefaults(): PolicyValues {
   return { compensation: 0, ...Object.fromEntries(policyCategories.flatMap((category) => category.fields.map((field) =>
-    [field.key, 'options' in field ? field.options[0] : 0]))) }
+    [field.key, 'options' in field ? field.options[0] : 0]))), spotPriceCap: 5 }
 }
 
 export function storedPolicyValues(sceneId: string): PolicyValues {
@@ -82,7 +84,9 @@ export function storedPolicyValues(sceneId: string): PolicyValues {
     if (!saved || typeof saved !== 'object' || Array.isArray(saved)) return values
     const scene = (saved as Record<string, unknown>)[sceneId]
     if (!scene || typeof scene !== 'object' || Array.isArray(scene)) return values
-    for (const field of [responseCompensation, ...policyCategories.flatMap((category) => category.fields)]) {
+    const draft = scene as Record<string, unknown>
+    if (typeof draft.schemeName === 'string') values.schemeName = draft.schemeName
+    for (const field of [responseCompensation, ...modelFields(sceneId), ...policyCategories.flatMap((category) => category.fields)]) {
       const value = (scene as Record<string, unknown>)[field.key]
       if ('options' in field ? field.options.includes(value as string) :
         typeof value === 'number' && Number.isFinite(value) && value >= field.min && value <= field.max) {

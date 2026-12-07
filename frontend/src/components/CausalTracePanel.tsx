@@ -35,7 +35,7 @@ export function CausalTracePanel({ snapshot, policy, template }: {
       </li>
       <li className="causal-trace-step">
         <span className="causal-trace-number">02</span><div className="causal-trace-content">
-          <div className="causal-trace-heading"><h4>课题二简化博弈输入</h4><Tag color={game ? 'success' : 'default'}>{game ? '已录入' : '待推演'}</Tag></div>
+          <div className="causal-trace-heading"><h4>主体收益与策略输入</h4><Tag color={game ? 'success' : 'default'}>{game ? '已录入' : '待推演'}</Tag></div>
           {game && <details><summary>查看主体收益（相对效用分）</summary><div className="causal-input-scroll"><table>
             <thead><tr><th scope="col">主体</th><th scope="col">政策前不参与</th><th scope="col">政策前参与</th><th scope="col">政策前协同增益</th><th scope="col">政策后不参与</th><th scope="col">政策后参与</th><th scope="col">政策后协同增益</th></tr></thead>
             <tbody>{game.actors.map((actor, index) => <tr key={actor}><th scope="row">{actor}</th>

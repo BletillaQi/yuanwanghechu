@@ -54,7 +54,8 @@ function saveDraft(sceneId: string, draft: Draft, key = storageKey) {
   } catch { /* Keep edits in memory when browser storage is unavailable. */ }
 }
 
-export function GameEquilibriumPanel({ sceneId, actors, policy, running, onRunningChange, onReady, onComparisonChange, onTraceChange }: {
+export function GameEquilibriumPanel({ sceneId, actors, policy, running, onRunningChange, onReady, onComparisonChange, onTraceChange, formId = 'scene-game-form', standalone = false }: {
+  formId?: string; standalone?: boolean
   sceneId: string; actors: string[]; policy: PolicySnapshot; running: boolean
   onRunningChange: (running: boolean) => void
   onReady: () => void
@@ -164,8 +165,8 @@ export function GameEquilibriumPanel({ sceneId, actors, policy, running, onRunni
     series: actors.map((actor, index) => ({ name: actor, type: 'line', step: 'end', showSymbol: true, symbolSize: 7, data: trajectory.rounds.map((round) => Number(round[index])) })),
   }
 
-  return <><form className="scene-panel game-equilibrium-panel" id="scene-game-form" ref={form} onSubmit={(event) => { event.preventDefault(); void run() }}>
-    <div className="scene-panel-title"><div><Network size={18} /><h3>课题二 · 主体收益与博弈均衡</h3></div></div>
+  return <><form className="scene-panel game-equilibrium-panel" id={formId} ref={form} onSubmit={(event) => { event.preventDefault(); void run() }}>
+    <div className="scene-panel-title"><div><Network size={18} /><h3>主体收益与博弈均衡</h3></div>{standalone && <Button htmlType="submit" loading={running}>执行收益矩阵推演</Button>}</div>
     {runError && <div className="game-payoff-validation game-run-error" role="alert" tabIndex={-1}>推演服务请求失败，请重试。 <Button htmlType="submit" size="small" loading={running}>重试推演</Button></div>}
     {backend.error && <div className="game-payoff-validation" role="alert">博弈输入保存到后端失败。</div>}
     <Segmented className="game-period-switch" value={phase} options={[{ label: '政策前', value: 'before' }, { label: '政策后', value: 'after' }]} onChange={(value) => setPhase(value as 'before' | 'after')} />

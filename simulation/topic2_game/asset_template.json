@@ -1,0 +1,44 @@
+{
+  "schema": "asset-policy-v1",
+  "id": "",
+  "period": "请填写代表时段及年度折算口径",
+  "provenance": "请填写台账或实测数据来源与版本",
+  "stepHours": null,
+  "annualCycles": null,
+  "horizonYears": {"近期": null, "中期": null, "远期": null},
+  "priceShape": [-0.5, 0.5],
+  "grid": {
+    "owner": null,
+    "importLimitMw": null,
+    "contingencyImportLimitMw": null,
+    "priceYuanPerMwh": [null, null],
+    "retailYuanPerMwh": null,
+    "emissionTonPerMwh": null,
+    "criticalLoadFraction": null
+  },
+  "fundingActor": null,
+  "assets": [{
+    "name": "请填写资产名称",
+    "owner": null,
+    "kind": "renewable",
+    "capacityMw": null,
+    "expansionMw": null,
+    "capitalYuanPerMw": null,
+    "fixedOpexYuanPerMwYear": null,
+    "variableYuanPerMwh": null,
+    "bilateralYuanPerMwh": null,
+    "emissionTonPerMwh": null,
+    "availability": [null, null],
+    "durationHours": 0,
+    "efficiency": 1,
+    "fuelHours": 0
+  }],
+  "loads": [{
+    "owner": null,
+    "mw": [null, null],
+    "valueYuanPerMwh": null,
+    "flexibleFraction": null,
+    "responseCostYuanPerMwh": null
+  }],
+  "baselinePolicy": {}
+}

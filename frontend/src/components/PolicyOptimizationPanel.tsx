@@ -3,6 +3,7 @@ import { Plus, Target, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { policyCategories, responseCompensation, type PolicyValues } from '../policyParameters'
 import { useSceneDocument } from '../useSceneDocument'
+import { type MarketContext, type MarketRunInfo } from '../marketRuns'
 import { api } from '../api'
 
 const metrics = [
@@ -72,10 +73,10 @@ function saveDraft(sceneId: string, draft: Draft) {
   } catch { /* Keep edits in memory when browser storage is unavailable. */ }
 }
 
-export function PolicyOptimizationPanel({ sceneId, onApply }: { sceneId: string; onApply: (values: PolicyValues) => void }) {
+export function PolicyOptimizationPanel({ sceneId, onApply, evaluated = [], context }: { sceneId: string; onApply: (values: PolicyValues, tools?: string[]) => void; evaluated?: MarketRunInfo[]; context?: MarketContext }) {
   const [draft, setDraft] = useState(() => storedDraft(sceneId))
   const backend = useSceneDocument<Draft>(sceneId, 'optimization', setDraft)
-  const [recommendation, setRecommendation] = useState<{ conditions: Draft; values: PolicyValues } | null>(null)
+  const [recommendation, setRecommendation] = useState<{ conditions: Draft; values: PolicyValues; tools?: string[] } | null>(null)
   const [generating, setGenerating] = useState(false)
   const generatedValues = recommendation?.conditions === draft ? recommendation.values : null
   const update = (next: Draft) => { setDraft(next); setRecommendation(null); saveDraft(sceneId, next); backend.save(next) }
@@ -86,7 +87,7 @@ export function PolicyOptimizationPanel({ sceneId, onApply }: { sceneId: string;
     setGenerating(true)
     try {
       const constraints = draft.constraints.filter((item) => item.value !== null)
-      const result = await api.algorithm('policy-optimization', { sceneId, objectives: draft.objectives, constraints }) as { values?: PolicyValues }
+      const result = await api.algorithm('policy-optimization', { sceneId, objectives: draft.objectives, constraints, ...(context ? { scene: context.scene, evaluated: evaluated.map(({ id, scheme, sceneHash, modelVersion, ruleVersion, before, after }) => ({ id, scheme, sceneHash, modelVersion, ruleVersion, before, after })) } : {}) }) as { values?: PolicyValues; tools?: string[] }
       const values = result?.values
       const fields = [responseCompensation, ...policyCategories.flatMap((category) => category.fields)]
       const entries = Object.entries(values ?? {})
@@ -95,14 +96,15 @@ export function PolicyOptimizationPanel({ sceneId, onApply }: { sceneId: string;
         return field && ('options' in field ? field.options.includes(String(value)) :
           typeof value === 'number' && Number.isFinite(value) && value >= field.min && value <= field.max)
       })) { message.warning('推荐结果缺少有效参数'); return }
-      setRecommendation({ conditions: draft, values: Object.fromEntries(entries) })
+      if (result.tools?.length) { message.warning('请推荐五类政策参数，工具组合应由参数确定'); return }
+      setRecommendation({ conditions: draft, values: Object.fromEntries(entries), tools: result.tools })
     } catch (error) {
-      message.warning(error instanceof Error && error.message === 'API 501' ? '课题三优化求解器尚未接入' : '推荐请求失败，请重试')
+      message.warning(error instanceof Error && error.message === 'API 501' ? '政策推荐服务尚未接入，可手动配置方案' : '推荐请求失败，请重试')
     } finally { setGenerating(false) }
   }
 
   return <section className="policy-optimization-panel">
-    <div className="scene-panel-title"><div><Target size={18} /><h3>课题三 · 政策参数推荐</h3></div></div>
+    <div className="scene-panel-title"><div><Target size={18} /><h3>政策参数推荐</h3></div></div>
     {backend.error && <div role="alert">优化条件保存到后端失败。</div>}
     <div className="policy-optimization-heading"><strong>优化目标</strong><Button type="text" size="small" icon={<Plus size={15} />} disabled={!nextMetric} aria-label="添加优化目标" title="添加优化目标" onClick={() => {
       if (nextMetric) update({ ...draft, objectives: [...draft.objectives, { metric: nextMetric.value, direction: nextMetric.direction }] })
@@ -124,7 +126,7 @@ export function PolicyOptimizationPanel({ sceneId, onApply }: { sceneId: string;
       </div>)}
     </div>
     <div className="policy-optimization-result">
-      <div>{generatedValues && <strong>推荐参数</strong>}<div className="policy-recommendation-actions"><Button loading={generating} onClick={() => void generate()}>生成推荐</Button>{generatedValues && <Button onClick={() => onApply(generatedValues)}>采用推荐参数</Button>}</div></div>
+      <div>{generatedValues && <strong>推荐参数</strong>}<div className="policy-recommendation-actions"><Button loading={generating} onClick={() => void generate()}>生成推荐</Button>{generatedValues && <Button onClick={() => onApply(generatedValues, recommendation?.tools)}>采用推荐参数</Button>}</div></div>
       {generatedValues && <div className="policy-recommendation-list">
         {generatedValues.compensation !== undefined && <strong>需求响应补偿 {generatedValues.compensation} 元/kWh</strong>}
         {policyCategories.filter((category) => category.fields.some((field) => generatedValues[field.key] !== undefined)).map((category) => <div className="policy-recommendation-category" key={category.key}>

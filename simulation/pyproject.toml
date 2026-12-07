@@ -16,4 +16,4 @@ packages = ["topic2_game"]
 dependencies = {file = ["requirements.txt"]}
 
 [tool.setuptools.package-data]
-topic2_game = ["actor_seed11.npz"]
+topic2_game = ["actor_seed11.npz", "scene_catalog.json", "asset_template.json", "asset_examples.json"]

@@ -1,8 +1,11 @@
-import { InputNumber, Tag } from 'antd'
+import { Button, Empty, InputNumber, Tag } from 'antd'
 import { UsersRound } from 'lucide-react'
 import { useImperativeHandle, useState, type Ref } from 'react'
 import { stakeholderGroups, stakeholderStorageKey, storedStakeholderBenefits, type BenefitValues } from '../stakeholderBenefits'
 import { useSceneDocument } from '../useSceneDocument'
+
+import { ActorReturns } from './MarketResults'
+import { isStrategic, type MarketRun } from '../marketRuns'
 
 type BenefitField = 'target' | 'baseline' | 'current'
 
@@ -16,7 +19,8 @@ function saveValues(sceneId: string, values: BenefitValues) {
 
 export type StakeholderBenefitsPanelHandle = { updateCurrent: (group: string, value: number | null) => void }
 
-export function StakeholderBenefitsPanel({ sceneId, onChange, ref }: { sceneId: string; onChange?: () => void; ref?: Ref<StakeholderBenefitsPanelHandle> }) {
+export function StakeholderBenefitsPanel({ sceneId, onChange, ref, market }: { market?: MarketRun | null; sceneId: string; onChange?: () => void; ref?: Ref<StakeholderBenefitsPanelHandle> }) {
+  const [view, setView] = useState('settlement')
   const [values, setValues] = useState(() => storedStakeholderBenefits(sceneId))
   const backend = useSceneDocument<BenefitValues>(sceneId, 'stakeholders', (saved) => { setValues(saved); saveValues(sceneId, saved); onChange?.() })
   const update = (group: string, field: BenefitField, value: number | null) => {
@@ -29,8 +33,14 @@ export function StakeholderBenefitsPanel({ sceneId, onChange, ref }: { sceneId: 
   useImperativeHandle(ref, () => ({ updateCurrent: (group, value) => update(group, 'current', value) }))
   const complete = stakeholderGroups.filter(({ key }) => values[key].baseline !== null && values[key].current !== null).length
 
+  if (market !== undefined && view === 'settlement') return <section className="scene-panel stakeholder-benefits-panel">
+    <div className="scene-panel-title"><div><UsersRound size={18}/><h3>主体利益诉求量化</h3></div><Button onClick={() => setView('targets')}>经营目标与基线</Button></div>
+    <p>{market && isStrategic(market) && market.after.evaluationYears ? market.after.evaluationYears+' 年评价期净收益' : market && !isStrategic(market) ? '日内净效用与利润' : '所配置评价期内的净收益'} · 元</p>
+    {market ? <ActorReturns run={market}/> : <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="运行推演后自动填写主体收益"/>}
+  </section>
   return <section className="scene-panel stakeholder-benefits-panel">
     <div className="scene-panel-title"><div><UsersRound size={18} /><h3>主体利益诉求量化</h3></div><span>{complete} / {stakeholderGroups.length} 类已量化</span></div>
+    {market !== undefined && <Button onClick={() => setView('settlement')}>查看推演收益</Button>}
     {backend.error && <div role="alert">主体利益数据保存到后端失败。</div>}
     <div className="stakeholder-benefits-scroll"><div className="stakeholder-benefits-table">
       <div className="stakeholder-benefits-head"><span>主体</span><span>利益诉求 / 指标</span><span>目标值</span><span>基线水平</span><span>当前水平</span><span>相对基线</span></div>

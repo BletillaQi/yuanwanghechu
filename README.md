@@ -4,7 +4,7 @@
 
 [前端平台概要设计](docs/FRONTEND_OVERVIEW_DESIGN.md)包含四个课题的模块框架图、子模块职责、主要业务数据流和前端模块间接口。
 
-[课题二日内交易与储能履约博弈模块](simulation/README.md)提供论文 RA-HMASAC 推演的 Python 调用方法、场景和政策输入、课题四 API 与政策对比算例。
+[政策推演工作流](docs/PLATFORM_POLICY_WORKFLOW.md)说明任务书分工、六类场景政策工具和比选口径。[模型调用说明](simulation/README.md)给出 Python 与平台接口、输入、输出及测试。
 
 ## 待定功能
 1. 系统设置

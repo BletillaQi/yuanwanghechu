@@ -18,6 +18,7 @@ function App() {
       <Route path="login" element={<LoginPage onEnterDemo={() => setDemoSession(true)} />} />
       <Route element={demoSession ? <AppShell onExitDemo={() => setDemoSession(false)} /> : <Navigate to="/login" replace />}>
         <Route index element={<Navigate to="/scenes/offshore/data" replace />} />
+        <Route path="scenes/vpp/data-configuration" element={<Navigate to="/scenes/vpp/policy#scene-config" replace />} />
         <Route path="scenes/:sceneId/:section" element={<SceneWorkspacePage />} />
         <Route path="new" element={<SimulationSetupPage />} />
         <Route path="running" element={<RunMonitorPage />} />

@@ -5,6 +5,8 @@ import { ArrowRight, ChartNoAxesCombined, ClipboardList, FileSpreadsheet, FileTe
 import { useEffect, useState } from 'react'
 import { NavLink, Navigate, useLocation, useNavigate, useOutletContext, useParams } from 'react-router-dom'
 import { ScenarioOverviewStrip } from '../components/ScenarioOverviewStrip'
+import { MarketWorkspace } from '../components/MarketWorkspace'
+import { supportsPolicyModel } from '../policyModels'
 import { ScenePolicySection } from '../components/ScenePolicySection'
 import type { ConflictComparison } from '../components/GameEquilibriumPanel'
 import { CausalTracePanel, type CausalTraceSnapshot } from '../components/CausalTracePanel'
@@ -76,7 +78,7 @@ export function SceneWorkspacePage() {
     return () => { active = false }
   }, [section, sceneId])
   useEffect(() => {
-    if (section !== 'policy' || !sceneId) return
+    if (section !== 'policy' || !sceneId || supportsPolicyModel(sceneId)) return
     let active = true
     void api.document<string[]>(sceneId, 'policy-tools').then((items) => {
       if (active) setSelectedPolicies((current) => ({ ...current, [sceneId]: items }))
@@ -132,7 +134,7 @@ export function SceneWorkspacePage() {
   return <div className="scene-workspace">
     <div className="scene-intro">
       <div className="scene-title"><span className="scene-title-icon"><Icon size={22} /></span><div><span className="scene-location"><MapPin size={13} />{scene.location}</span><h1>{scene.name}</h1><p>{scene.description}</p></div></div>
-      <div className="scene-intro-actions"><Button icon={<Plus size={16} />} onClick={() => navigate('/new', { state: { sceneId: scene.id } })}>新建仿真</Button><Button icon={<ChartNoAxesCombined size={16} />} onClick={() => navigate('/evaluation')}>方案比选</Button><Button icon={<FileText size={16} />} onClick={() => navigate('/reports', { state: { sceneId: scene.id } })}>报告</Button></div>
+      <div className="scene-intro-actions"><Button icon={<Plus size={16} />} onClick={() => navigate('/new', { state: { sceneId: scene.id } })}>新建仿真</Button><Button icon={<ChartNoAxesCombined size={16} />} onClick={() => navigate(`/scenes/${scene.id}/evaluation#evaluation-comparison`)}>方案比选</Button><Button icon={<FileText size={16} />} onClick={() => navigate('/reports', { state: { sceneId: scene.id } })}>报告</Button></div>
     </div>
 
     <ScenarioOverviewStrip dashboard={dashboard} rowCount={'rowCount' in scene ? scene.rowCount : undefined} />
@@ -143,7 +145,8 @@ export function SceneWorkspacePage() {
 
     {section === 'data' && <RunningDataOverview sceneId={scene.id} dashboardOverride={runtimeDashboards[scene.id]} />}
 
-    {section === 'evaluation' && <div className="scene-section">
+    {supportsPolicyModel(scene.id) && section && section !== 'data' && <MarketWorkspace key={scene.id} sceneId={scene.id} section={section} />}
+    {!supportsPolicyModel(scene.id) && section === 'evaluation' && <div className="scene-section">
       <div className="scene-section-heading"><h2>效能评估与对比</h2></div>
       <nav className="scene-flow-nav evaluation-flow-nav" aria-label="效能评估与对比分区">
         <a href="#evaluation-assessment"><small>01</small><strong>单方案效能评估</strong></a>
@@ -217,7 +220,7 @@ export function SceneWorkspacePage() {
       </section>
     </div>}
 
-    {section === 'policy' && <ScenePolicySection key={scene.id} sceneId={scene.id} actors={comparisonActors}
+    {!supportsPolicyModel(scene.id) && section === 'policy' && <ScenePolicySection key={scene.id} sceneId={scene.id} actors={comparisonActors}
       availablePolicies={profile?.policies ?? []} currentPolicies={currentPolicies}
       onToolsChange={(items) => {
         setSelectedPolicies((current) => ({ ...current, [scene.id]: items }))
@@ -229,7 +232,13 @@ export function SceneWorkspacePage() {
         setTraceSnapshots((current) => ({ ...current, [scene.id]: snapshot }))
       }} />}
 
-    {section === 'trace' && <div className="scene-section">
+    {supportsPolicyModel(scene.id) && section === 'trace' && <div className="scene-section">
+      {traceSnapshot && <details className="scene-panel"><summary>历史手工收益推演</summary>
+        <CausalTracePanel snapshot={traceSnapshot} policy={traceSnapshot.policy} template={traceSnapshot.template} /></details>}
+      {traceTasks.length > 0 && <section className="scene-panel"><h3>近期仿真任务</h3>
+        <Table columns={columns} dataSource={traceTasks} pagination={false} scroll={{ x: 780 }} /></section>}
+    </div>}
+    {!supportsPolicyModel(scene.id) && section === 'trace' && <div className="scene-section">
       <div className="scene-section-heading"><h2>过程追溯</h2>
         <Button icon={<GitBranch size={16} />} aria-expanded={openTraceSceneId === scene.id}
           onClick={() => setOpenTraceSceneId((current) => current === scene.id ? null : scene.id)}>

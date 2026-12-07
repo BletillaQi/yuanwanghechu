@@ -1,9 +1,11 @@
-import { Button, InputNumber, Tag } from 'antd'
+import { Button, Empty, InputNumber, Tag } from 'antd'
 import { ShieldCheck } from 'lucide-react'
 import { useState } from 'react'
 import { storedPolicyValues } from '../policyParameters'
 import { stakeholderGroups, storedStakeholderBenefits } from '../stakeholderBenefits'
 import { useSceneDocument } from '../useSceneDocument'
+
+import { actorReturns, type MarketRun } from '../marketRuns'
 
 type ExpectedValues = Record<string, number | null>
 type CheckResult = { signature: string; score: number; warnings: string[] }
@@ -32,7 +34,8 @@ function saveExpected(sceneId: string, values: ExpectedValues) {
   } catch { /* Keep edits in memory when browser storage is unavailable. */ }
 }
 
-export function IncentiveCompatibilityPanel({ sceneId, revision, onCurrentChange }: { sceneId: string; revision: number; onCurrentChange: (group: string, value: number | null) => void }) {
+export function IncentiveCompatibilityPanel({ sceneId, revision, onCurrentChange, market }: { market?: MarketRun | null; sceneId: string; revision: number; onCurrentChange: (group: string, value: number | null) => void }) {
+  const [view, setView] = useState('settlement')
   const [expected, setExpected] = useState(() => storedExpected(sceneId))
   const backend = useSceneDocument<ExpectedValues>(sceneId, 'incentive', (saved) => { setExpected(saved); saveExpected(sceneId, saved) })
   const [lastCheck, setLastCheck] = useState<CheckResult | null>(null)
@@ -64,8 +67,21 @@ export function IncentiveCompatibilityPanel({ sceneId, revision, onCurrentChange
     setLastCheck({ signature, score: Math.round((stakeholderGroups.length - warnings.length) / stakeholderGroups.length * 100), warnings })
   }
 
+  if (market !== undefined && view === 'settlement') {
+    const rows = market ? actorReturns(market) : []
+    const losses = rows.filter(row => row.delta < -1e-6)
+    return <section className="scene-panel incentive-check-panel">
+      <div className="scene-panel-title"><div><ShieldCheck size={18}/><h3>激励相容性预校验</h3></div><Button onClick={() => setView('expected')}>手工预期校验</Button></div>
+      {market ? <div className="incentive-check-result" role="status">
+        <div><strong>{Math.round((rows.length - losses.length) / rows.length * 100)}%</strong><span>收益未恶化的主体占比</span></div>
+        <div><strong>需要协调的主体</strong><span>{losses.map(row => row.name).join('、') || '本次未发现收益下降'}</span></div>
+      </div> : <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="运行推演后自动比较政策前后收益"/>}
+      <p>根据收益变化检查参与激励。个体理性与策略如实申报检验待接入。</p>
+    </section>
+  }
   return <section className="scene-panel incentive-check-panel">
     <div className="scene-panel-title"><div><ShieldCheck size={18} /><h3>激励相容性预校验</h3></div><Button type="primary" onClick={check}>预校验</Button></div>
+    {market !== undefined && <Button onClick={() => setView('settlement')}>查看推演收益检查</Button>}
     {backend.error && <div role="alert">预期收益保存到后端失败。</div>}
     <div className="incentive-check-scroll"><div className="incentive-check-table">
       <div className="incentive-check-head"><span>主体</span><span>利益指标</span><span>当前水平</span><span>政策后预期水平</span><span>收益预判</span></div>
