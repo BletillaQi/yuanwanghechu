@@ -114,7 +114,7 @@ export function AppShell({ onExitDemo }: { onExitDemo: () => void }) {
       </aside>
       <div className="main-shell">
         <header className="topbar scene-topbar">
-          <NavLink to={'/scenes/' + sceneId + '/data'} className="topbar-brand"><span className="brand-mark"><Waves size={21} /></span><span><strong>源网荷储协同仿真</strong><small>任务 4</small></span></NavLink>
+          <NavLink to={'/scenes/' + sceneId + '/data'} className="topbar-brand"><span className="brand-mark"><Waves size={21} /></span><strong>源网荷储协同仿真</strong></NavLink>
           <div className="topbar-actions">
             <span className="topbar-user"><span className="topbar-user-dot" />访客</span>
             <Dropdown menu={{ items: [

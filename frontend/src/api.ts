@@ -1,3 +1,4 @@
+import type { EfficacyResult } from './efficacy'
 import type { ActorPayoff, Equilibrium, Trajectory } from './gameEquilibrium'
 import type { PolicySnapshot, PolicyValues } from './policyParameters'
 import type { CustomScene } from './prototypeScenes'
@@ -12,18 +13,37 @@ export type TraceResponse = {
 export type Task = { id: string; sceneId: string; name: string; status: string; phase: string; progress: number; updated: string; configuration: unknown }
 export type UploadedFile = { id: string; name: string; size: number }
 
-async function request<T>(path: string, init?: RequestInit, showReason = false): Promise<T> {
-  const response = await fetch(path, { ...init, headers: { 'Content-Type': 'application/json', ...init?.headers } })
+async function request<T>(
+  path: string,
+  init?: RequestInit,
+  showReason: boolean | ((status: number) => string) = false,
+): Promise<T> {
+  const headers = new Headers(init?.headers)
+  if (!(init?.body instanceof FormData) && !headers.has('Content-Type')) headers.set('Content-Type', 'application/json')
+  const response = await fetch(path, { ...init, headers })
   if (!response.ok) {
     const detail = showReason ? await response.json().catch(() => null) : null
-    throw new Error(typeof detail?.error === 'string' ? detail.error : `API ${response.status}`)
+    const fallback = typeof showReason === 'function' ? showReason(response.status) : `API ${response.status}`
+    throw new Error(typeof detail?.error === 'string' ? detail.error : fallback)
   }
   return response.json() as Promise<T>
 }
 
 const scenePath = (id: string) => `/api/scenes/${encodeURIComponent(id)}`
 
+function efficacyRequestError(status: number) {
+  if (status === 404) return '当前后端未加载年度效能核算接口，请启动更新后的平台后端。'
+  return `年度核算请求失败（HTTP ${status}），请检查平台后端和代理连接。`
+}
+
 export const api = {
+  efficacy: (sceneId: string, signal?: AbortSignal) =>
+    request<EfficacyResult | null>(scenePath(sceneId) + '/efficacy', { signal }, efficacyRequestError),
+  evaluateEfficacyFile: (sceneId: string, file: File) => {
+    const body = new FormData()
+    body.append('file', file)
+    return request<EfficacyResult>(scenePath(sceneId) + '/efficacy/file', { method: 'POST', body }, efficacyRequestError)
+  },
   marketRuns: (sceneId: string) => request<MarketRunInfo[]>(scenePath(sceneId) + '/policy-runs'),
   marketRun: (sceneId: string, id: string) => request<MarketRun>(scenePath(sceneId) + '/policy-runs/' + encodeURIComponent(id)),
   evaluateScheme: (sceneId: string, scheme: Scheme) => request<MarketRun>(scenePath(sceneId) + '/policy-runs', { method: 'POST', body: JSON.stringify(scheme) }, true),

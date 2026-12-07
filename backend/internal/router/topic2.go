@@ -24,21 +24,27 @@ type topic2Worker struct {
 	stdout *bufio.Reader
 }
 
-type topic2Reply struct {
+type pythonReply struct {
 	Status int             `json:"status"`
 	Data   json.RawMessage `json:"data"`
 }
 
-func (w *topic2Worker) start() error {
-	dir := os.Getenv("TOPIC2_DIR")
+func simulationRuntime(prefix string) (string, string, error) {
+	dir := os.Getenv(prefix + "_DIR")
+	if dir == "" && prefix != "TOPIC2" {
+		dir = os.Getenv("TOPIC2_DIR")
+	}
 	if dir == "" {
 		dir = filepath.Join("..", "simulation")
 	}
 	dir, err := filepath.Abs(dir)
 	if err != nil {
-		return err
+		return "", "", err
 	}
-	python := os.Getenv("TOPIC2_PYTHON")
+	python := os.Getenv(prefix + "_PYTHON")
+	if python == "" && prefix != "TOPIC2" {
+		python = os.Getenv("TOPIC2_PYTHON")
+	}
 	if python == "" {
 		python = filepath.Join(dir, ".venv", "bin", "python")
 		if runtime.GOOS == "windows" {
@@ -50,6 +56,14 @@ func (w *topic2Worker) start() error {
 				python = "python"
 			}
 		}
+	}
+	return dir, python, nil
+}
+
+func (w *topic2Worker) start() error {
+	dir, python, err := simulationRuntime("TOPIC2")
+	if err != nil {
+		return err
 	}
 	cmd := exec.Command(python, "-B", "-u", "-X", "utf8", "-m", "topic2_game", "--worker")
 	cmd.Dir, cmd.Stderr = dir, os.Stderr
@@ -81,26 +95,26 @@ func (w *topic2Worker) stop() {
 	w.cmd, w.stdin, w.stdout = nil, nil, nil
 }
 
-func (w *topic2Worker) evaluate(ctx context.Context, body []byte) (topic2Reply, error) {
+func (w *topic2Worker) evaluate(ctx context.Context, body []byte) (pythonReply, error) {
 	select {
 	case w.slot <- struct{}{}:
 	case <-ctx.Done():
-		return topic2Reply{}, ctx.Err()
+		return pythonReply{}, ctx.Err()
 	}
 	defer func() { <-w.slot }()
 	if w.cmd == nil {
 		if err := w.start(); err != nil {
-			return topic2Reply{}, err
+			return pythonReply{}, err
 		}
 	}
 	input, output := w.stdin, w.stdout
 	type result struct {
-		reply topic2Reply
+		reply pythonReply
 		err   error
 	}
 	done := make(chan result, 1)
 	go func() {
-		var reply topic2Reply
+		var reply pythonReply
 		_, err := input.Write(append(body, '\n'))
 		if err == nil {
 			var line []byte
@@ -118,7 +132,7 @@ func (w *topic2Worker) evaluate(ctx context.Context, body []byte) (topic2Reply, 
 	case <-ctx.Done():
 		w.stop()
 		<-done
-		return topic2Reply{}, ctx.Err()
+		return pythonReply{}, ctx.Err()
 	case got := <-done:
 		if got.err != nil {
 			w.stop()

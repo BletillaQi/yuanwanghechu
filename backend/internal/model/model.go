@@ -77,7 +77,20 @@ type MarketRun struct {
 	MarketRunInfo
 	Detail json.RawMessage `json:"detail"`
 }
+type EfficacyResult struct {
+	SceneID        string            `json:"sceneId"`
+	CreatedAt      string            `json:"createdAt"`
+	InputType      string            `json:"inputType"`
+	FileName       string            `json:"fileName,omitempty"`
+	InputHash      string            `json:"inputHash"`
+	ScoringVersion string            `json:"scoringVersion"`
+	Source         map[string]string `json:"source"`
+	Catalog        json.RawMessage   `json:"catalog"`
+	Result         json.RawMessage   `json:"result"`
+}
+
 type Data struct {
+	EfficacyResults map[string]EfficacyResult             `json:"efficacyResults,omitempty"`
 	MarketRuns      []MarketRun                           `json:"marketRuns,omitempty"`
 	Policies        map[string]Policy                     `json:"policies"`
 	Traces          map[string]Trace                      `json:"traces"`
@@ -91,11 +104,14 @@ type Data struct {
 
 func NewData() Data {
 	return Data{
-		Policies: map[string]Policy{}, Traces: map[string]Trace{}, Documents: map[string]map[string]json.RawMessage{},
+		EfficacyResults: map[string]EfficacyResult{}, Policies: map[string]Policy{}, Traces: map[string]Trace{}, Documents: map[string]map[string]json.RawMessage{},
 		Scenes: map[string]CustomScene{}, StatusOverrides: map[string]string{}, Tasks: []Task{}, Uploads: map[string]Upload{},
 	}
 }
 func (d *Data) Initialize() {
+	if d.EfficacyResults == nil {
+		d.EfficacyResults = map[string]EfficacyResult{}
+	}
 	if d.Policies == nil {
 		d.Policies = map[string]Policy{}
 	}

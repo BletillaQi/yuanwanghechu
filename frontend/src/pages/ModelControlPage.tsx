@@ -7,7 +7,7 @@ import { api } from '../api'
 const modules = [
   { name: '政策设计', input: '政策参数、约束目标', output: '政策组合' },
   { name: '博弈推演', input: '政策组合、场景数据', output: '主体响应、履约与收益' },
-  { name: '效能评估', input: '主体行为与系统运行数据', output: '八维效能结果' },
+  { name: '效能评估', input: '基准与待评的年度时序、台账和评分设置', output: '综合、四项一级及二三级指标得分' },
 ]
 
 export function ModelControlPage() {

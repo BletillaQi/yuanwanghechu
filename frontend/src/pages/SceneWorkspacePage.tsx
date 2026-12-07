@@ -1,7 +1,7 @@
 import { Button, Empty, Progress, Table, Tag } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
 import ReactECharts from 'echarts-for-react'
-import { ArrowRight, ChartNoAxesCombined, ClipboardList, FileSpreadsheet, FileText, GitBranch, History, LayoutDashboard, MapPin, Play, Plus, SlidersHorizontal } from 'lucide-react'
+import { ChartNoAxesCombined, ClipboardList, FileSpreadsheet, FileText, GitBranch, History, LayoutDashboard, MapPin, Plus, SlidersHorizontal } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { NavLink, Navigate, useLocation, useNavigate, useOutletContext, useParams } from 'react-router-dom'
 import { ScenarioOverviewStrip } from '../components/ScenarioOverviewStrip'
@@ -13,7 +13,7 @@ import { CausalTracePanel, type CausalTraceSnapshot } from '../components/Causal
 import { api, type Task } from '../api'
 import { saveCausalTrace, storedCausalTrace } from '../causalTrace'
 import { RunningDataOverview } from './RunningDataOverview'
-import { evaluationDimensions, scenarios } from '../data'
+import { scenarios } from '../data'
 import { scenarioDashboardData, type DashboardTask, type ScenarioDashboardData } from '../dashboardData'
 import type { PrototypeContext } from '../prototypeScenes'
 import { sceneProfiles } from '../sceneProfiles'
@@ -46,7 +46,6 @@ export function SceneWorkspacePage() {
   const { customScenes } = useOutletContext<PrototypeContext>()
   const navigate = useNavigate()
   const [selectedPolicies, setSelectedPolicies] = useState<Record<string, string[]>>({})
-  const [evaluationAttemptSceneId, setEvaluationAttemptSceneId] = useState<string | null>(null)
   const [conflictComparisons, setConflictComparisons] = useState<Record<string, ConflictComparison | null>>({})
   const [traceSnapshots, setTraceSnapshots] = useState<Record<string, CausalTraceSnapshot | null>>({})
   const [openTraceSceneId, setOpenTraceSceneId] = useState<string | null>(null)
@@ -113,11 +112,6 @@ export function SceneWorkspacePage() {
   const conflictHotspots = conflictComparison?.filter(({ before, after }) => before > 0 || after > 0)
   const beforeConflictCount = conflictComparison?.filter(({ before }) => before > 0).length
   const afterConflictCount = conflictComparison?.filter(({ after }) => after > 0).length
-  const radarOption = {
-    radar: { radius: '62%', center: ['50%', '51%'], indicator: evaluationDimensions.map((name) => ({ name, max: 100 })),
-      splitNumber: 4, splitArea: { areaStyle: { color: ['#f8fafc', '#fff'] } }, axisLine: { lineStyle: { color: '#e0e7ff' } }, splitLine: { lineStyle: { color: '#e0e7ff' } } },
-    series: [{ type: 'radar', data: [] }],
-  }
   const payoffChartOption = {
     animationDuration: 250,
     tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' }, valueFormatter: (value: number) => `${formatPayoff(value)} 分` },
@@ -148,24 +142,8 @@ export function SceneWorkspacePage() {
     {supportsPolicyModel(scene.id) && section && section !== 'data' && <MarketWorkspace key={scene.id} sceneId={scene.id} section={section} />}
     {!supportsPolicyModel(scene.id) && section === 'evaluation' && <div className="scene-section">
       <div className="scene-section-heading"><h2>效能评估与对比</h2></div>
-      <nav className="scene-flow-nav evaluation-flow-nav" aria-label="效能评估与对比分区">
-        <a href="#evaluation-assessment"><small>01</small><strong>单方案效能评估</strong></a>
-        <a href="#evaluation-comparison"><small>02</small><strong>政策前后与方案对比</strong></a>
-      </nav>
-      <section id="evaluation-assessment" className="evaluation-flow-group" aria-labelledby="evaluation-assessment-heading">
-        <div className="evaluation-assessment-header">
-          <div className="scene-flow-heading"><span>01</span><h3 id="evaluation-assessment-heading">单方案效能评估</h3></div>
-          <Button type="primary" icon={<Play size={15} />} onClick={() => {
-            void api.algorithm('efficacy', { sceneId: scene.id }).catch(() => setEvaluationAttemptSceneId(scene.id))
-          }}>执行效能评估</Button>
-        </div>
-        <div className="evaluation-flow-content">
-          {evaluationAttemptSceneId === scene.id && <span className="evaluation-run-status" role="status">无法执行评估</span>}
-          <div className="scene-two-column">
-            <section className="scene-panel score-panel"><div className="scene-panel-title"><div><ChartNoAxesCombined size={18} /><h3>综合效能评分</h3></div></div><div className="score-placeholder">--<small>/ 100</small></div><ReactECharts option={radarOption} style={{ height: 280, width: '100%' }} /></section>
-            <section className="scene-panel diagnosis-panel"><div className="scene-panel-title"><div><ClipboardList size={18} /><h3>诊断结论</h3></div></div><Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="暂无效能评估结果" /><div className="scene-focus"><strong>本场景分析重点</strong>{(profile?.focus ?? ['场景数据校验', '仿真结果评估']).map((item) => <span key={item}><ArrowRight size={14} />{item}</span>)}</div></section>
-          </div>
-        </div>
+      <section className="scene-panel">
+        <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="当前自定义场景尚未配置年度效能指标目录" />
       </section>
       <section id="evaluation-comparison" className="evaluation-flow-group" aria-labelledby="evaluation-comparison-heading">
         <div className="scene-flow-heading"><span>02</span><h3 id="evaluation-comparison-heading">政策前后与方案对比</h3></div>
@@ -175,24 +153,18 @@ export function SceneWorkspacePage() {
             <div className="comparison-board-columns">
               <section className="scene-panel comparison-board-column" aria-label="政策前状态">
                 <h4>政策前</h4>
-                <div className="comparison-board-score"><span>综合效能得分</span><strong>-- <small>/ 100</small></strong></div>
-                <div className="comparison-board-metrics"><h5>八维效能指标</h5>{evaluationDimensions.map((item) => <div key={item}><span>{item}</span><strong>--</strong></div>)}</div>
                 <div className="comparison-board-conflicts"><h5>原始冲突热点 <span>{beforeConflictCount === undefined ? '--' : `${beforeConflictCount} 处`}</span></h5>
                   {conflictHotspots?.filter(({ before }) => before > 0).map(({ actor, before }) => <div key={actor}><span>{actor}</span><strong>{Number(before.toFixed(2))} 分</strong></div>)}
                 </div>
               </section>
               <section className="scene-panel comparison-board-column comparison-board-delta" aria-label="指标变化量">
                 <h4>变化量 <small>Δ 政策后 − 政策前</small></h4>
-                <div className="comparison-board-score"><span>综合效能 Δ</span><strong>--</strong></div>
-                <div className="comparison-board-metrics"><h5>八维效能 Δ</h5>{evaluationDimensions.map((item) => <div key={item}><span>{item}</span><strong>--</strong></div>)}</div>
                 <div className="comparison-board-conflicts"><h5>冲突热点变化 <span>{beforeConflictCount === undefined || afterConflictCount === undefined ? '--' : `${afterConflictCount - beforeConflictCount > 0 ? '+' : ''}${afterConflictCount - beforeConflictCount} 处`}</span></h5>
                   {conflictComparison && <div><span>已消解</span><strong>{conflictComparison.filter(({ before, after }) => before > 0 && after === 0).length} 处</strong></div>}
                 </div>
               </section>
               <section className="scene-panel comparison-board-column" aria-label="政策后状态">
                 <h4>政策后</h4>
-                <div className="comparison-board-score"><span>综合效能得分</span><strong>-- <small>/ 100</small></strong></div>
-                <div className="comparison-board-metrics"><h5>八维效能指标</h5>{evaluationDimensions.map((item) => <div key={item}><span>{item}</span><strong>--</strong></div>)}</div>
                 <div className="comparison-board-conflicts"><h5>消解后冲突态势 <span>{afterConflictCount === undefined ? '--' : `${afterConflictCount} 处待处理`}</span></h5>
                   {conflictHotspots?.map(({ actor, before, after }) => <div key={actor}><span>{actor}</span><Tag color={after === 0 ? 'success' : before === 0 ? 'error' : 'warning'}>{after === 0 ? '已消解' : before === 0 ? '新增' : '仍存在'}</Tag></div>)}
                 </div>
@@ -234,7 +206,7 @@ export function SceneWorkspacePage() {
 
     {supportsPolicyModel(scene.id) && section === 'trace' && <div className="scene-section">
       {traceSnapshot && <details className="scene-panel"><summary>历史手工收益推演</summary>
-        <CausalTracePanel snapshot={traceSnapshot} policy={traceSnapshot.policy} template={traceSnapshot.template} /></details>}
+        <CausalTracePanel snapshot={traceSnapshot} policy={traceSnapshot.policy} template={traceSnapshot.template} evaluationUrl={`/scenes/${scene.id}/evaluation`} /></details>}
       {traceTasks.length > 0 && <section className="scene-panel"><h3>近期仿真任务</h3>
         <Table columns={columns} dataSource={traceTasks} pagination={false} scroll={{ x: 780 }} /></section>}
     </div>}

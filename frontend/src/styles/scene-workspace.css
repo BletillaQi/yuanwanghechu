@@ -25,7 +25,6 @@
 .topbar-brand { display: flex; align-items: center; gap: 12px; color: var(--saas_dashboard-color-5); text-decoration: none; }
 .scene-topbar .brand-mark { width: 40px; height: 40px; border: 0; background: var(--saas_dashboard-color-1); color: #fff; }
 .topbar-brand strong { display: block; font-size: 18px; }
-.topbar-brand small { display: block; margin-top: 1px; color: #718096; font-size: 11px; }
 .topbar-user { display: flex; align-items: center; gap: 8px; color: #52647d; font-size: 12px; font-weight: 700; }
 .topbar-user-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--saas_dashboard-color-2); }
 .scene-topbar .account-button { display: flex; align-items: center; gap: 5px; border: 0; background: var(--saas_dashboard-color-3); color: var(--saas_dashboard-color-5); }
@@ -281,7 +280,7 @@
   .scene-shell { display: block; padding: 0; }
   .scene-shell .main-shell { padding-top: 65px; }
   .scene-topbar { height: 65px; padding: 0 14px; }
-  .topbar-brand strong { font-size: 14px; }.topbar-brand small { display: none; }.topbar-user { display: none; }
+  .topbar-brand strong { font-size: 14px; }.topbar-user { display: none; }
   .scene-sidebar { position: sticky; top: 65px; width: 100%; height: auto; padding: 8px 12px; border-right: 0; border-bottom: 1px solid var(--saas_dashboard-color-3); }
   .scene-navigation { display: flex; gap: 7px; overflow-x: auto; }
   .scene-nav-label { display: none; }
@@ -328,3 +327,13 @@
 @media (max-width: 650px) {
   .market-tool-row { grid-template-columns: 1fr; }
 }
+
+.efficacy-assessment { scroll-margin-top: 128px; }
+.efficacy-assessment .market-assessment label { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.efficacy-assessment .ant-alert { margin: 0 0 12px; }
+.efficacy-source { margin: 0 0 12px; color: #536679; overflow-wrap: anywhere; }
+.efficacy-assessment details { padding: 10px 0 0; border-top: 1px solid #edf1f5; }
+.efficacy-indicator-group { margin: 14px 0 18px; }
+.efficacy-indicator-group h4 { display: flex; align-items: baseline; flex-wrap: wrap; gap: 10px; margin: 0 0 8px; }
+.efficacy-indicator-group h4 small { font-weight: 400; color: #536679; }
+.efficacy-values { margin: 0; padding: 0; list-style: none; }

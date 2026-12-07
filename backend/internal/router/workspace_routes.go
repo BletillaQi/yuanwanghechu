@@ -16,6 +16,7 @@ var documentKinds = map[string]bool{"optimization": true, "stakeholders": true, 
 var algorithms = map[string]bool{"policy-optimization": true, "incentive": true, "efficacy": true, "scenario-simulation": true, "report-generation": true}
 
 func (s *Server) registerWorkspaceRoutes(mux *http.ServeMux) {
+	s.registerEfficacyRoutes(mux)
 	mux.HandleFunc("GET /api/scenes", s.listScenes)
 	mux.HandleFunc("POST /api/scenes", s.createScene)
 	mux.HandleFunc("GET /api/scenes/{id}/status", s.getStatus)
@@ -326,7 +327,7 @@ func (s *Server) createTask(w http.ResponseWriter, r *http.Request) {
 	respond(w, 201, task)
 }
 func (s *Server) getModels(w http.ResponseWriter, r *http.Request) {
-	respond(w, 200, []map[string]string{{"name": "policy-optimization", "status": "not_connected"}, {"name": "game-equilibrium", "status": "ready"}, {"name": "topic2-game", "status": "ready"}, {"name": "scenario-simulation", "status": "not_connected"}, {"name": "efficacy", "status": "not_connected"}, {"name": "report-generation", "status": "not_connected"}})
+	respond(w, 200, []map[string]string{{"name": "policy-optimization", "status": "not_connected"}, {"name": "game-equilibrium", "status": "ready"}, {"name": "topic2-game", "status": "ready"}, {"name": "scenario-simulation", "status": "not_connected"}, {"name": "efficacy", "status": "ready"}, {"name": "report-generation", "status": "not_connected"}})
 }
 func (s *Server) getReports(w http.ResponseWriter, r *http.Request) { respond(w, 200, []any{}) }
 func (s *Server) unavailableAlgorithm(w http.ResponseWriter, r *http.Request) {

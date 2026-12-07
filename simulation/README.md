@@ -1,5 +1,7 @@
 # 课题二 · 场景政策与主体博弈
 
+课题一的年度效能核算、流式输入和工作簿上传见 [课题一接口](TOPIC1.md)。
+
 ## 当前页面的五类政策输入
 
 六类场景页面使用资产政策模型：`evaluate_scene(scene_id, scene, {"model":"asset-policy","name":"方案","source":"手动配置","tools":[],"values":{...五类参数...}})`。HTTP 仍为 `POST /api/scenes/{sceneId}/policy-runs`，读取该场景的 market-context 文档。政策数值与枚举名称直接对应原页面，完整工作区参数保存到 workspacePolicy 以供追溯。

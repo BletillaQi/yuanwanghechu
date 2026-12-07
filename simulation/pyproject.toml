@@ -10,7 +10,7 @@ requires-python = ">=3.10"
 dynamic = ["dependencies"]
 
 [tool.setuptools]
-packages = ["topic2_game"]
+packages = ["topic1_efficacy", "topic2_game"]
 
 [tool.setuptools.dynamic]
 dependencies = {file = ["requirements.txt"]}

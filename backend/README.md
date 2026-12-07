@@ -36,6 +36,8 @@ Endpoints:
   the paper's RA-HMASAC actors and constrained market clearing. The backend
   starts a local Python worker on demand and reuses it across requests. See the
   [model guide](../simulation/README.md) for setup, inputs, outputs and validation.
+- Annual efficacy file upload, NDJSON ingest and result lookup are documented in
+  [the Topic 1 guide](../simulation/TOPIC1.md).
 - Other registered `POST /api/algorithms/{kind}` routes return `501 not_implemented` until the
   corresponding optimization, simulation, evaluation or report engine is wired
 
@@ -43,7 +45,7 @@ The separate manual-payoff game request contains `actors` plus `before` and `aft
 `{outside, inside, synergy}`. It returns pure-strategy equilibria and the
 post-policy sequential best-response trajectory. Policy parameters are stored
 as provided; they are **not** automatically mapped to game payoffs. There is
-no production authentication, simulation scheduler or efficacy scoring yet.
+no production authentication or simulation scheduler yet. Annual efficacy scoring uses submitted annual data.
 The default localhost bind is intended for local development only. Custom
 scenes, manual status, drafts and queued task records are persisted; no worker
 advances tasks automatically. The frontend's preset metrics and report

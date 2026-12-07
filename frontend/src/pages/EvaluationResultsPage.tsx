@@ -1,10 +1,10 @@
 import { Button, InputNumber, Segmented, Select } from 'antd'
 import { MarketWorkspace } from '../components/MarketWorkspace'
-import { FileDown, Search } from 'lucide-react'
+import { Search } from 'lucide-react'
 import { useState } from 'react'
 import { useOutletContext } from 'react-router-dom'
 import type { PrototypeContext } from '../prototypeScenes'
-import { evaluationDimensions, evaluationIndicators, scenarios } from '../data'
+import { scenarios } from '../data'
 
 const sensitivityFactors = ['碳价', '绿证价格', '风光成本']
 
@@ -16,10 +16,7 @@ export function EvaluationResultsPage() {
   const [target, setTarget] = useState<number | null>(95)
 
   return <div className="page-stack evaluation-results">
-    <div className="access-heading"><div><h2>政策效果与组合优选</h2></div><Button icon={<FileDown size={16} />} disabled>导出结果</Button></div>
-    <section className="legacy-section"><div className="legacy-heading"><div><h3>八项政策效果评估维度</h3></div></div>
-      <div className="evaluation-indicator-grid">{evaluationDimensions.map((name) => <div key={name}><strong>{name}</strong><span>{evaluationIndicators[name]}</span><b>--</b></div>)}</div>
-    </section>
+    <div className="access-heading"><div><h2>政策效果与组合优选</h2></div></div>
     <label>对比场景 <Select aria-label="对比场景" value={sceneId} style={{minWidth:220}} onChange={setSceneId} options={scenarios.map(s=>({value:s.id,label:s.name}))}/></label>
     <MarketWorkspace key={sceneId} sceneId={sceneId} section="evaluation" embedded />
     <section className="legacy-section"><div className="legacy-heading"><div><h3>调控路径验证</h3></div>

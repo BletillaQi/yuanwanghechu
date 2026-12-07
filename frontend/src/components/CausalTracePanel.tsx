@@ -2,17 +2,18 @@ import { Tag } from 'antd'
 import { GitBranch } from 'lucide-react'
 import type { GameTrace } from './GameEquilibriumPanel'
 import { policyCategories, policySource, type PolicyValues } from '../policyParameters'
-import { evaluationDimensions } from '../data'
+import { Link } from 'react-router-dom'
 import { ActorEvolutionPlayback } from './ActorEvolutionPlayback'
 
 export type CausalTraceSnapshot = { game: GameTrace; policy: PolicyValues; template: string }
 
 function score(value: number) { return Number(value.toFixed(2)) }
 
-export function CausalTracePanel({ snapshot, policy, template }: {
+export function CausalTracePanel({ snapshot, policy, template, evaluationUrl }: {
   snapshot: CausalTraceSnapshot | null
   policy: PolicyValues
   template: string
+  evaluationUrl?: string
 }) {
   const game = snapshot?.game
   const before = game?.before
@@ -68,9 +69,9 @@ export function CausalTracePanel({ snapshot, policy, template }: {
       </li>
       <li className="causal-trace-step">
         <span className="causal-trace-number">06</span><div className="causal-trace-content">
-          <div className="causal-trace-heading"><h4>八维效能得分输出</h4><Tag>未计算</Tag></div>
-          <div className="causal-output"><span>综合效能得分</span><strong>-- / 100</strong>{evaluationDimensions.map((dimension) =>
-            <div key={dimension}><span>{dimension}</span><strong>--</strong></div>)}</div>
+          <div className="causal-trace-heading"><h4>协同发展效能评估</h4></div>
+          {evaluationUrl ? <Link to={evaluationUrl}>查看本场景的年度核算结果</Link>
+            : <p>当前自定义场景尚未配置年度效能指标目录。</p>}
         </div>
       </li>
     </ol>

@@ -20,19 +20,6 @@ export const scenarios: Scenario[] = [
   { id: 'carbon', shortName: '电碳市场协同', name: '电碳市场协同', location: '江阴 / 厦门 / 湄洲岛', description: '电碳因子追踪及碳价电价传导分析', icon: Factory, accent: '#3d8b63' },
 ]
 
-export const evaluationDimensions = ['安全性', '经济性', '低碳性', '公平性', '可执行性', '时效性', '可靠性', '市场效率']
-
-export const evaluationIndicators: Record<string, string> = {
-  安全性: 'N-1 通过率 / 黑启动成功率 / 灾害复电时间',
-  经济性: '供电成本 / 投资回收期 / 响应成本',
-  低碳性: '碳排放总量 / 碳强度 / 绿电占比 / 消纳率',
-  公平性: '收益分配差异 / 电价影响',
-  可执行性: '实施复杂度 / 监管成本',
-  时效性: '响应速率 / 调控延迟',
-  可靠性: '供电可靠率 / 备用裕度',
-  市场效率: '电价合理性 / 市场竞争度',
-}
-
 export const reportItems = [
   { id: 'RPT-001', name: '长乐海上风电政策组合比选报告', scene: '长乐海上风电送出区', status: '待生成', updated: '--' },
   { id: 'RPT-002', name: '湄洲岛能源自平衡政策组合比选报告', scene: '湄洲岛', status: '待生成', updated: '--' },

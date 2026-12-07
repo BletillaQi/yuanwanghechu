@@ -1,6 +1,5 @@
-import { Button, Empty, Select, Table } from 'antd'
+import { Empty, Select, Table } from 'antd'
 import { Link } from 'react-router-dom'
-import { api } from '../api'
 import ReactECharts from 'echarts-for-react'
 import { useState } from 'react'
 import { isStrategic, actorReturns, describeRun, displayNumber as fmt, marketFields, marketTools, type MarketHour, type MarketRun, type MarketRunInfo, type MarketTotals } from '../marketRuns'
@@ -24,28 +23,6 @@ export function MarketComparison({ run, other }: { run: MarketRunInfo; other?: M
     { title: run.scheme.name, dataIndex: 'after', render: fmt },
     { title: '变化量', dataIndex: 'delta', render: fmt },
   ]} />
-}
-
-export function SchemeAssessment({ run }: { run: MarketRun }) {
-  const [busy, setBusy] = useState(false)
-  const [status, setStatus] = useState('')
-  async function evaluate() {
-    setBusy(true)
-    setStatus('')
-    try {
-      const result = await api.algorithm<{ score?: number }>('efficacy', {
-        sceneId: run.sceneId, runId: run.id, sceneHash: run.sceneHash, scheme: run.scheme,
-        before: run.before, after: run.after,
-      })
-      setStatus(typeof result?.score === 'number' && Number.isFinite(result.score)
-        ? '综合效能评分 ' + fmt(result.score) : '效能评价服务未返回综合评分')
-    } catch (error) {
-      setStatus(error instanceof Error && error.message === 'API 501'
-        ? '综合效能评价服务待接入。下表可比较已推演的运行指标。' : '效能评价请求失败，请重试。')
-    } finally { setBusy(false) }
-  }
-  return <div className="market-assessment"><Button onClick={() => void evaluate()} loading={busy}>执行效能评估</Button>
-    {status && <span role="status">{status}</span>}</div>
 }
 
 export function ActorReturns({ run }: { run: MarketRunInfo }) {
