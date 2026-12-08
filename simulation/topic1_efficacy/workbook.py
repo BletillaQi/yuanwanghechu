@@ -159,7 +159,7 @@ def read_workbook(path, scene):
     try:
         settings = {}
         for key, value in book["使用说明"].iter_rows(min_col=2, max_col=3, values_only=True):
-            if key in ("负荷口径", "数据性质"):
+            if key == "负荷口径":
                 if key in settings:
                     raise ValueError(f"使用说明中重复填写了 {key}")
                 settings[key] = value
@@ -175,11 +175,10 @@ def read_workbook(path, scene):
             name = row["场景"]
             if name in mapping:
                 raise ValueError(f"{name} 配置了多个数据集")
-            mapping[name] = row
-        entry = mapping.get(scene)
-        if not entry or not entry["数据集"]:
+            mapping[name] = row["数据集"]
+        dataset = mapping.get(scene)
+        if not dataset:
             raise ValueError(f"场景数据集表未给 {scene} 指定数据集")
-        dataset = entry["数据集"]
 
         scoring = {}
         for _, row in _table_rows(book["评分设置"]):
@@ -192,18 +191,14 @@ def read_workbook(path, scene):
         except KeyError as exc:
             raise ValueError(f"评分设置缺少字段或路径：{exc.args[0]}") from exc
 
-        single = len({row["数据集"] for row in mapping.values()}) == 1
+        single = len(set(mapping.values())) == 1
         shared, cases = _read_dataset(book, dataset, single)
         names = set(_leaves(scene))
         for case in (shared, *cases.values()):
             case["data"] = {name: fields for name, fields in case["data"].items() if name in names}
         shared["负荷口径"] = basis
-        nature = entry.get("数据性质") or settings.get("数据性质")
-        source = {"dataset": str(dataset)}
-        if nature:
-            source["dataNature"] = str(nature)
         return dict(shared=shared, baseline=cases["基准"], candidate=cases["待评"],
-                    bounds=bounds, weights=weights), source
+                    bounds=bounds, weights=weights), {"dataset": str(dataset)}
     finally:
         book.close()
 

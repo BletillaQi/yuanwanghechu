@@ -15,7 +15,7 @@ export type EfficacyResult = {
   fileName?: string
   inputHash: string
   scoringVersion: string
-  source: { dataset?: string; dataNature?: string; runId?: string }
+  source: { dataset?: string; runId?: string }
   catalog: Record<string, Record<string, string[]>>
   result: {
     场景: string

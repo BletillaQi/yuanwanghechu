@@ -15,7 +15,7 @@ const metrics = [
 export function StrategicComparison({run,other}:{run:StrategicRunInfo;other?:StrategicRunInfo}) {
   const baseline=other?.after ?? run.before
   const rows = metrics.map(([label,key,unit]) => ({label:label+'（'+unit+'）',before:baseline[key],after:run.after[key],delta:run.after[key]-baseline[key]}))
-  return <><p>收益按{run.after.evaluationYears ? run.after.evaluationYears+' 年评价期' : '导入数据的统一结算周期'}计算。外部账户净支出为负表示净收入。</p><Table size="small" pagination={false} rowKey="label" dataSource={rows} columns={[
+  return <><p>收益按{run.after.evaluationYears ? run.after.evaluationYears+' 年评价期' : '导入数据的统一结算周期'}计算。外部账户净支出为负表示净收入。</p><Table size="small" pagination={false} rowKey="label" scroll={{ x: 480 }} dataSource={rows} columns={[
     {title:'指标',dataIndex:'label'}, {title:other?.scheme.name ?? '同场景基准',dataIndex:'before',render:fmt},
     {title:run.scheme.name,dataIndex:'after',render:fmt}, {title:'变化量',dataIndex:'delta',render:fmt},
   ]}/></>

@@ -1,4 +1,4 @@
-import { Empty, Select, Table } from 'antd'
+import { Empty, Select, Table, Tag } from 'antd'
 import { Link } from 'react-router-dom'
 import ReactECharts from 'echarts-for-react'
 import { useState } from 'react'
@@ -23,6 +23,70 @@ export function MarketComparison({ run, other }: { run: MarketRunInfo; other?: M
     { title: run.scheme.name, dataIndex: 'after', render: fmt },
     { title: '变化量', dataIndex: 'delta', render: fmt },
   ]} />
+}
+
+
+export function PolicyRunOutcomes({ run, other }: { run: MarketRun; other?: MarketRunInfo }) {
+  const sameName = other?.scheme.name === run.scheme.name
+  const reference = other ? sameName ? '比较方案' : other.scheme.name : '同场景基准'
+  const candidate = sameName ? '当前方案' : run.scheme.name
+  const referenceActors = new Map((other ? actorReturns(other) : []).map(row => [row.name, row.after]))
+  const rows = actorReturns(run).map(row => {
+    const before = other ? referenceActors.get(row.name) ?? null : row.before
+    return { ...row, before, delta: before === null ? null : row.after - before }
+  })
+  const signedMoney = (value: number | null) => value === null ? '—' : (value > 0 ? '+' : '') + fmt(value)
+  const compact = new Intl.NumberFormat('zh-CN', { notation: 'compact', maximumFractionDigits: 1 })
+  let conflictRows: { name: string; before: number; after: number; change: number; state: string }[] | null = null
+  if (!other && isStrategic(run)) {
+    const actors = run.detail.after.scene.actors
+    const beforeRegrets = run.detail.before.selected.regretsYuan
+    const afterRegrets = run.detail.after.selected.regretsYuan
+    if (beforeRegrets?.length === actors.length && afterRegrets?.length === actors.length
+      && beforeRegrets.every(Number.isFinite) && afterRegrets.every(Number.isFinite)) {
+      conflictRows = actors.flatMap((actor, index) => {
+        const before = beforeRegrets[index]
+        const after = afterRegrets[index]
+        if (Math.max(before, after) <= 1e-6) return []
+        const state = after <= 1e-6 ? '已消解' : before <= 1e-6 ? '新增' : after < before - 1e-6 ? '减轻' : '仍存在'
+        return [{ name: actor.name, before, after, change: after - before, state }]
+      })
+    }
+  }
+
+  return <>
+    {rows.length > 0 && <section className="scene-panel policy-run-outcomes" aria-label="各主体收益变化对比">
+      <div className="scene-panel-title"><h3>各主体收益变化对比</h3><span>净收益（元）</span></div>
+      <ReactECharts notMerge style={{ height: 250 }} option={{
+        color: ['#6366f1', '#178777'], tooltip: { trigger: 'axis', valueFormatter: (value: unknown) => typeof value === 'number' ? fmt(value) + ' 元' : '—' },
+        legend: { top: 0 }, grid: { left: 16, right: 16, top: 44, bottom: 16, containLabel: true },
+        xAxis: { type: 'category', data: rows.map(row => row.name), axisLabel: { width: 95, overflow: 'truncate', hideOverlap: true } },
+        yAxis: { type: 'value', axisLabel: { formatter: (value: number) => compact.format(value) } },
+        series: [
+          { name: reference, type: 'bar', barMaxWidth: 32, data: rows.map(row => row.before) },
+          { name: candidate, type: 'bar', barMaxWidth: 32, data: rows.map(row => row.after) },
+        ],
+      }} />
+      <Table size="small" pagination={false} rowKey="name" scroll={{ x: 460 }} dataSource={rows} columns={[
+        { title: '参与主体', dataIndex: 'name' },
+        { title: reference, dataIndex: 'before', align: 'right', render: value => value === null ? '—' : fmt(value) },
+        { title: candidate, dataIndex: 'after', align: 'right', render: fmt },
+        { title: '收益变化（元）', dataIndex: 'delta', align: 'right', render: value =>
+          <span className={value === null ? undefined : value > 0 ? 'payoff-positive' : value < 0 ? 'payoff-negative' : undefined}>{signedMoney(value)}</span> },
+      ]} />
+    </section>}
+    {conflictRows && <section className="scene-panel" aria-label="策略冲突变化">
+      <div className="scene-panel-title"><h3>策略冲突变化</h3></div>
+      <p className="policy-application-note">以所选策略下各主体可通过单边改选获得的额外收益衡量。</p>
+      {conflictRows.length > 0 ? <Table size="small" pagination={false} rowKey="name" scroll={{ x: 460 }} dataSource={conflictRows} columns={[
+        { title: '参与主体', dataIndex: 'name' },
+        { title: '基准（元）', dataIndex: 'before', align: 'right', render: fmt },
+        { title: '待评（元）', dataIndex: 'after', align: 'right', render: fmt },
+        { title: '变化（元）', dataIndex: 'change', align: 'right', render: signedMoney },
+        { title: '变化状态', dataIndex: 'state', render: value => <Tag color={value === '新增' ? 'error' : value === '仍存在' ? 'warning' : 'success'}>{value}</Tag> },
+      ]} /> : <p className="policy-application-note">两组所选策略均未发现可获益的单边改选。</p>}
+    </section>}
+  </>
 }
 
 export function ActorReturns({ run }: { run: MarketRunInfo }) {

@@ -2,8 +2,8 @@ import { EfficacyAssessment } from './EfficacyAssessment'
 import { Select, Space } from 'antd'
 import { useEffect, useState } from 'react'
 import { api } from '../api'
-import { describeRun, type MarketRun, type MarketRunInfo } from '../marketRuns'
-import { MarketComparison, MarketTrace, NoMarketRun } from './MarketResults'
+import { describeRun, isStrategic, type MarketRun, type MarketRunInfo } from '../marketRuns'
+import { MarketComparison, MarketTrace, NoMarketRun, PolicyRunOutcomes } from './MarketResults'
 import { scenarios } from '../data'
 import { MarketPolicySection } from './MarketPolicySection'
 
@@ -27,7 +27,10 @@ export function MarketWorkspace({sceneId, section, embedded = false}: {sceneId: 
     return ()=>{live=false}
   },[sceneId,selected,loadedId])
   const run=current?.id===selected ? current : null
-  const peers=records.filter(r=>r.id!==selected && r.sceneHash===run?.sceneHash && r.modelVersion===run?.modelVersion && r.ruleVersion===run?.ruleVersion && r.after.evaluationYears===run?.after.evaluationYears)
+  const peers = run ? records.filter(record => record.id !== selected
+    && record.sceneHash === run.sceneHash && record.modelVersion === run.modelVersion
+    && record.ruleVersion === run.ruleVersion && record.after.evaluationYears === run.after.evaluationYears
+    && isStrategic(record) === isStrategic(run)) : []
   const other=peers.find(r=>r.id===compare)
   function complete(r:MarketRun) {
     setCurrent(r)
@@ -44,14 +47,19 @@ export function MarketWorkspace({sceneId, section, embedded = false}: {sceneId: 
     {!embedded && <>
       <nav className="scene-flow-nav evaluation-flow-nav" aria-label="效能评估与对比分区">
         <a href="#evaluation-assessment"><strong>协同发展效能评估</strong></a>
-        <a href="#evaluation-comparison"><strong>主体推演对比</strong></a>
+        <a href="#evaluation-comparison"><strong>政策前后与方案对比</strong></a>
       </nav>
     </>}
     <EfficacyAssessment key={sceneId} sceneId={sceneId} />
-    <section className="scene-panel" id="evaluation-comparison"><div className="scene-panel-title"><div><h3>{embedded ? (scenarios.find(s => s.id === sceneId)?.name ?? sceneId) + ' · 主体推演对比' : '主体推演对比'}</h3></div></div>
-      <Space wrap>{picker}{run && <label>比较对象 <Select aria-label="比较对象" value={other?.id ?? ''} style={{minWidth:190}} onChange={setCompare}
-        options={[{value:'',label:'同场景基准'},...peers.map(r=>({value:r.id,label:describeRun(r)}))]} /></label>}</Space>
-      {warning}{run ? <MarketComparison run={run} other={other} /> : <NoMarketRun sceneId={sceneId} />}</section></div>
+    <section className="evaluation-flow-content evaluation-flow-group" id="evaluation-comparison" aria-label="政策前后与方案对比">
+      <div className="scene-panel">
+        <div className="scene-panel-title"><h3>{embedded ? (scenarios.find(s => s.id === sceneId)?.name ?? sceneId) + ' · 政策前后与方案对比' : '政策前后与方案对比'}</h3></div>
+        <Space wrap className="policy-run-selection">{picker}{run && <label>比较对象 <Select aria-label="比较对象" value={other?.id ?? ''} style={{minWidth:190}} onChange={setCompare}
+          options={[{value:'',label:'同场景基准'},...peers.map(r=>({value:r.id,label:describeRun(r)}))]} /></label>}</Space>
+        {warning}{run ? <MarketComparison run={run} other={other} /> : <NoMarketRun sceneId={sceneId} />}
+      </div>
+      {run && <PolicyRunOutcomes run={run} other={other} />}
+    </section></div>
   if(section==='trace') return <div className="scene-section"><div className="scene-section-heading"><h2>过程追溯</h2></div>
     <section className="scene-panel"><div className="scene-panel-title"><div><h3>推演记录与结算追溯</h3></div>{picker}</div>
       {warning}{run ? <MarketTrace run={run}/> : <NoMarketRun sceneId={sceneId}/>}</section></div>

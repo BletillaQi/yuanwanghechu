@@ -309,7 +309,6 @@
 .policy-run-selection { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin: 8px 0 16px; }
 .policy-run-selection .ant-select { min-width: 180px; }
 .policy-application-note { color: #61778a; font-size: 12px; line-height: 1.7; }
-.market-assessment { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 16px 0; }
 .market-editor h4 { margin: 22px 0 6px; }
 .market-tool-row { display: grid; grid-template-columns: minmax(140px, 0.8fr) minmax(240px, 1.2fr); align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid #e8edf2; }
 .market-tool-row > label:last-child { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
@@ -328,12 +327,44 @@
   .market-tool-row { grid-template-columns: 1fr; }
 }
 
-.efficacy-assessment { scroll-margin-top: 128px; }
-.efficacy-assessment .market-assessment label { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.efficacy-assessment .ant-alert { margin: 0 0 12px; }
-.efficacy-source { margin: 0 0 12px; color: #536679; overflow-wrap: anywhere; }
-.efficacy-assessment details { padding: 10px 0 0; border-top: 1px solid #edf1f5; }
-.efficacy-indicator-group { margin: 14px 0 18px; }
+.efficacy-assessment { display: grid; gap: 14px; min-width: 0; }
+.efficacy-toolbar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
+.efficacy-toolbar h3 { margin: 0; font-size: 17px; color: var(--saas_dashboard-color-5); }
+.efficacy-source { margin-top: 5px; }
+.efficacy-source .ant-tag { margin-inline-end: 0; }
+.efficacy-source-details { width: min(310px, 70vw); overflow-wrap: anywhere; }
+.efficacy-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.efficacy-kpis .metric-tile { min-height: 102px; }
+.efficacy-panels { align-items: stretch; }
+.efficacy-panel-title { flex-wrap: wrap; }
+.efficacy-score-table { width: 100%; margin: 13px 0; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+.efficacy-score-table th, .efficacy-score-table td { padding: 9px 7px; border-bottom: 1px solid #edf1f5; text-align: right; }
+.efficacy-score-table th:first-child { text-align: left; }
+.efficacy-score-table thead { color: #536679; font-size: 12px; }
+.efficacy-score-table tr[data-lowest="true"] { background: var(--saas_dashboard-color-4); }
+.efficacy-score-table tr[data-lowest="true"] th { color: var(--saas_dashboard-color-1); }
+.efficacy-score-table .payoff-positive, .policy-run-outcomes .payoff-positive { color: #16805e; font-weight: 700; }
+.efficacy-score-table .payoff-negative, .policy-run-outcomes .payoff-negative { color: #c44747; font-weight: 700; }
+.efficacy-diagnosis { display: flex; align-items: flex-start; gap: 9px; padding: 11px 12px; color: #465975; background: var(--saas_dashboard-color-4); border-radius: 6px; font-size: 12px; line-height: 1.55; }
+.efficacy-diagnosis svg { flex: none; color: var(--saas_dashboard-color-1); }
+.efficacy-diagnosis strong { color: var(--saas_dashboard-color-5); }
+.efficacy-diagnosis p { margin: 3px 0 0; }
+.efficacy-import { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin: 16px 0 8px; }
+.efficacy-import span { overflow-wrap: anywhere; }
+.efficacy-import .ant-alert { width: 100%; }
+.efficacy-indicator-group { margin: 10px 0 18px; }
 .efficacy-indicator-group h4 { display: flex; align-items: baseline; flex-wrap: wrap; gap: 10px; margin: 0 0 8px; }
 .efficacy-indicator-group h4 small { font-weight: 400; color: #536679; }
 .efficacy-values { margin: 0; padding: 0; list-style: none; }
+.efficacy-scene-picker { display: flex; align-items: center; flex-wrap: wrap; gap: 9px; font-size: 13px; }
+.efficacy-path-controls { margin-top: 14px; }
+@media (max-width: 760px) {
+  .efficacy-kpis { gap: 9px; }
+  .efficacy-kpis .metric-tile { padding: 12px 10px; }
+  .efficacy-kpis .metric-tile strong small { margin-left: 1px; }
+  .evaluation-indicator-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 420px) {
+  .efficacy-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .efficacy-kpis .metric-tile:last-child { grid-column: 1 / -1; }
+}

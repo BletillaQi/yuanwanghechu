@@ -63,11 +63,11 @@ def _read_header(frame):
             payload[side]["policy"] = _object(meta.get("policy", {}), f"{side}.policy")
     payload["shared"]["负荷口径"] = basis
     source = {"runId": run_id}
-    for key in ("dataset", "dataNature"):
-        if key in frame:
-            if not isinstance(frame[key], str) or len(frame[key]) > 128:
-                raise ValueError(f"{key} 须为不超过 128 字符的文本")
-            source[key] = frame[key]
+    if "dataset" in frame:
+        dataset = frame["dataset"]
+        if not isinstance(dataset, str) or len(dataset) > 128:
+            raise ValueError("dataset 须为不超过 128 字符的文本")
+        source["dataset"] = dataset
     return payload, source
 
 
