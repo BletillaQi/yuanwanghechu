@@ -20,16 +20,17 @@ const (
 )
 
 var (
-	ErrInvalid      = errors.New("invalid account data")
-	ErrCredentials  = errors.New("invalid credentials")
-	ErrThrottled    = errors.New("too many password requests")
-	ErrUnauthorized = errors.New("session expired")
-	ErrForbidden    = errors.New("insufficient permissions")
-	ErrNotFound     = errors.New("user not found")
-	ErrDuplicate    = errors.New("username already exists")
-	ErrSelf         = errors.New("cannot change your own role or status or delete your own account")
-	ErrSamePassword = errors.New("new password must differ from current password")
-	usernamePattern = regexp.MustCompile(`^[a-z0-9._-]{1,32}$`)
+	ErrInvalid         = errors.New("invalid account data")
+	ErrCredentials     = errors.New("invalid credentials")
+	ErrPendingApproval = errors.New("account pending approval")
+	ErrThrottled       = errors.New("too many password requests")
+	ErrUnauthorized    = errors.New("session expired")
+	ErrForbidden       = errors.New("insufficient permissions")
+	ErrNotFound        = errors.New("user not found")
+	ErrDuplicate       = errors.New("username already exists")
+	ErrSelf            = errors.New("cannot change your own role or status or delete your own account")
+	ErrSamePassword    = errors.New("new password must differ from current password")
+	usernamePattern    = regexp.MustCompile(`^[a-z0-9._-]{1,32}$`)
 )
 
 //go:embed schema.sql
@@ -42,6 +43,7 @@ type User struct {
 	Role               string `json:"role"`
 	Active             bool   `json:"active"`
 	MustChangePassword bool   `json:"mustChangePassword"`
+	PendingApproval    bool   `json:"pendingApproval"`
 }
 
 type UserInput struct {
@@ -131,13 +133,13 @@ func (input *UserInput) validate() bool {
 		size >= 1 && size <= 32 && (input.Role == Admin || input.Role == Researcher || input.Role == Viewer)
 }
 
-const userColumns = "id, username, display_name, role, active, must_change_password"
+const userColumns = "id, username, display_name, role, active, must_change_password, pending_approval"
 
 type scanner interface{ Scan(...any) error }
 
 func readUser(row scanner, extra ...any) (User, error) {
 	var u User
-	err := row.Scan(append([]any{&u.ID, &u.Username, &u.DisplayName, &u.Role, &u.Active, &u.MustChangePassword}, extra...)...)
+	err := row.Scan(append([]any{&u.ID, &u.Username, &u.DisplayName, &u.Role, &u.Active, &u.MustChangePassword, &u.PendingApproval}, extra...)...)
 	return u, err
 }
 

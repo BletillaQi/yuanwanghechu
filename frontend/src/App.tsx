@@ -10,6 +10,7 @@ import { ChangePasswordPage } from './pages/ChangePasswordPage'
 import { ModelControlPage } from './pages/ModelControlPage'
 import { SimulationSetupPage } from './pages/SimulationSetupPage'
 import { ReportCenterPage } from './pages/ReportCenterPage'
+import { RegisterPage } from './pages/RegisterPage'
 import { RunMonitorPage } from './pages/RunMonitorPage'
 import { UserManagementPage } from './pages/UserManagementPage'
 import { SceneWorkspacePage } from './pages/SceneWorkspacePage'
@@ -52,6 +53,7 @@ function App() {
 
   if (account === undefined) return <main className="session-loading"><Spin size="large" aria-label="正在检查登录状态" /></main>
   if (!account) {
+    if (location.pathname === '/register') return <RegisterPage />
     return location.pathname === '/login'
       ? <LoginPage onLogin={onLogin} sessionError={sessionError} />
       : <Navigate to="/login" state={{ from: location.pathname === '/change-password' ? returnPath : currentPath }} replace />
@@ -67,6 +69,7 @@ function App() {
   return <AccountContext.Provider value={account}>
     <Routes>
       <Route path="login" element={<Navigate to={returnPath} replace />} />
+      <Route path="register" element={<Navigate to="/" replace />} />
       <Route element={<AppShell account={account} onLogout={logout} />}>
         <Route index element={<Navigate to="/scenes/offshore/data" replace />} />
         <Route path="scenes/vpp/data-configuration" element={<Navigate to="/scenes/vpp/policy#scene-config" replace />} />

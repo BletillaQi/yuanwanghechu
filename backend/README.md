@@ -44,10 +44,13 @@ FILE_STORAGE_DIR=/srv/yuanwanghechu/files
 | 研究人员 | 配置和提交仿真任务、查看运行与评估结果 |
 | 只读用户 | 查看场景、状态、任务概况、评估结果和报告 |
 
-由管理员创建、编辑、启停、删除账号或重置临时密码。首次登录和重置后强制修改密码，账号停用、删除、角色变更和重置密码时撤销旧会话。会话使用 12 小时有效的 HttpOnly Cookie。审计表 `auth_audit_log` 保留成功登录、退出、改密和管理操作。
+用户可在 `/register` 提交注册申请。新申请默认是待审核的只读账号。管理员在「用户管理」中审核并启用，可在启用前调整角色。注册时设置的密码在审核通过后即可用于登录。
 
-除健康检查、登录和退出外，Go API 均要求有效会话。命令行调用先向 `POST /api/auth/login` 提交 `{"username":"…","password":"…"}`，保存响应 Cookie 并随业务请求发送。模型写入接口应使用已修改初始密码的研究人员或管理员账号。
+管理员也可直接建号、编辑、启停、删除账号或重置密码。用户使用管理员设置的临时密码登录时须改密。账号停用、删除、角色变更和重置密码时撤销旧会话。会话使用 12 小时有效的 HttpOnly Cookie，审计表 `auth_audit_log` 保留注册、审核、登录、退出、改密和管理操作。
 
+健康检查、注册、登录和退出支持匿名请求。其余接口要求有效会话。命令行调用先向 `POST /api/auth/login` 提交 `{"username":"…","password":"…"}`，保存响应 Cookie 并随业务请求发送。模型写入接口应使用已修改初始密码的研究人员或管理员账号。
+
+- `POST /api/auth/register` 接收 `username`、`displayName`、`password`，提交成功返回 201，审核后再登录。
 - `POST /api/auth/login`、`POST /api/auth/logout`、`GET /api/auth/session`、`POST /api/auth/password`
 - `GET|POST /api/users`、`PATCH|DELETE /api/users/{id}`，仅限管理员
 

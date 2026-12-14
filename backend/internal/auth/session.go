@@ -73,7 +73,7 @@ func (s *Store) Login(ctx context.Context, username, password, oldToken string) 
 
 	var id int64
 	var hash string
-	err := s.db.QueryRowContext(ctx, "SELECT id, password_hash FROM auth_users WHERE username=$1 AND active", username).Scan(&id, &hash)
+	err := s.db.QueryRowContext(ctx, "SELECT id, password_hash FROM auth_users WHERE username=$1 AND (active OR pending_approval)", username).Scan(&id, &hash)
 	if err != nil && !errors.Is(err, sql.ErrNoRows) {
 		return User{}, "", err
 	}
@@ -94,12 +94,21 @@ func (s *Store) Login(ctx context.Context, username, password, oldToken string) 
 	}
 	defer tx.Rollback()
 	user, err := readUser(tx.QueryRowContext(ctx, "SELECT "+userColumns+` FROM auth_users
-		WHERE id=$1 AND username=$2 AND password_hash=$3 AND active FOR UPDATE`, id, username, hash))
+		WHERE id=$1 AND username=$2 AND password_hash=$3 AND (active OR pending_approval) FOR UPDATE`, id, username, hash))
 	if errors.Is(err, sql.ErrNoRows) {
 		return User{}, "", ErrCredentials
 	}
 	if err != nil {
 		return User{}, "", err
+	}
+	if _, err := tx.ExecContext(ctx, "DELETE FROM auth_login_attempts WHERE username=$1", username); err != nil {
+		return User{}, "", err
+	}
+	if user.PendingApproval {
+		if err := tx.Commit(); err != nil {
+			return User{}, "", err
+		}
+		return User{}, "", ErrPendingApproval
 	}
 	if digest := digestToken(oldToken); digest != nil {
 		if _, err := tx.ExecContext(ctx, "DELETE FROM auth_sessions WHERE token_hash=$1", digest); err != nil {
@@ -108,9 +117,6 @@ func (s *Store) Login(ctx context.Context, username, password, oldToken string) 
 	}
 	token, err := issueSession(ctx, tx, user.ID)
 	if err != nil {
-		return User{}, "", err
-	}
-	if _, err := tx.ExecContext(ctx, "DELETE FROM auth_login_attempts WHERE username=$1", username); err != nil {
 		return User{}, "", err
 	}
 	if err := audit(ctx, tx, "login", user, user); err != nil {

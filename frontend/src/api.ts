@@ -20,8 +20,10 @@ export type Account = {
   role: AccountRole
   active: boolean
   mustChangePassword: boolean
+  pendingApproval: boolean
 }
 export type AccountInput = Pick<Account, 'username' | 'displayName' | 'role'> & { password?: string }
+export type RegistrationInput = Pick<Account, 'username' | 'displayName'> & { password: string }
 export const sessionExpiredEvent = 'platform-session-expired'
 
 export class ApiError extends Error {
@@ -42,7 +44,7 @@ async function request<T>(
   if (!(init?.body instanceof FormData) && !headers.has('Content-Type')) headers.set('Content-Type', 'application/json')
   const response = await fetch(path, { ...init, headers })
   if (!response.ok) {
-    if (response.status === 401 && path !== '/api/auth/login' && path !== '/api/auth/session') {
+    if (response.status === 401 && path !== '/api/auth/login' && path !== '/api/auth/session' && path !== '/api/auth/register') {
       window.dispatchEvent(new Event(sessionExpiredEvent))
     }
     const detail = showReason ? await response.json().catch(() => null) : null
@@ -64,6 +66,9 @@ export const api = {
   session: (signal?: AbortSignal) => request<Account>('/api/auth/session', { signal }, true),
   login: (username: string, password: string) => request<Account>('/api/auth/login', {
     method: 'POST', body: JSON.stringify({ username, password }),
+  }, true),
+  register: (input: RegistrationInput) => request<{ status: 'pending_approval' }>('/api/auth/register', {
+    method: 'POST', body: JSON.stringify(input),
   }, true),
   logout: () => request<void>('/api/auth/logout', { method: 'POST' }, true),
   changePassword: (currentPassword: string, newPassword: string) => request<Account>('/api/auth/password', {

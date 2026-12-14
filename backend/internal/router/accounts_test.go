@@ -13,6 +13,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -187,6 +188,67 @@ func TestPostgresAccountAndWorkspaceLifecycle(t *testing.T) {
 	request("GET", "/api/uploads/example", "", viewerCookie, 403)
 	request("GET", "/api/users", "", viewerCookie, 403)
 	request("POST", "/api/tasks", "{}", viewerCookie, 403)
+
+	const registerPath = "/api/auth/register"
+	registration := fmt.Sprintf(`{"username":"Self.Registered","displayName":"申请用户","password":%q}`, permanent)
+	crossSiteRegister := httptest.NewRequest("POST", "https://platform.test"+registerPath, strings.NewReader(registration)).WithContext(ctx)
+	crossSiteRegister.Header.Set("Origin", "https://unrelated.test")
+	crossSiteResponse := httptest.NewRecorder()
+	handler.ServeHTTP(crossSiteResponse, crossSiteRegister)
+	if crossSiteResponse.Code != 403 {
+		t.Fatalf("cross-origin registration returned %d", crossSiteResponse.Code)
+	}
+	request("POST", registerPath, `{"username":"self.registered","displayName":"申请用户","password":"short"}`, nil, 400)
+	request("POST", registerPath, strings.TrimSuffix(registration, "}")+`,"role":"admin"}`, nil, 400)
+	pending := request("POST", registerPath, registration, nil, 201)
+	if len(pending.Result().Cookies()) != 0 || !strings.Contains(pending.Body.String(), "pending_approval") {
+		t.Fatal("registration should indicate pending approval without issuing a session")
+	}
+	request("POST", registerPath, strings.Replace(registration, "Self.Registered", "self.registered", 1), nil, 409)
+	login("self.registered", "incorrect password", 401)
+	pendingLogin := login("self.registered", permanent, 403)
+	if len(pendingLogin.Result().Cookies()) != 0 || !strings.Contains(pendingLogin.Body.String(), "待审核") {
+		t.Fatal("a pending account should receive the approval message without a session")
+	}
+	users := request("GET", "/api/users", "", adminCookie, 200)
+	var registeredUsers []auth.User
+	if err := json.Unmarshal(users.Body.Bytes(), &registeredUsers); err != nil {
+		t.Fatal(err)
+	}
+	index := slices.IndexFunc(registeredUsers, func(user auth.User) bool { return user.Username == "self.registered" })
+	if index == -1 || !registeredUsers[index].PendingApproval || registeredUsers[index].Active ||
+		registeredUsers[index].Role != auth.Viewer {
+		t.Fatal("new registrations must be visible to admins as pending read-only users")
+	}
+	registered := registeredUsers[index]
+	registeredPath := fmt.Sprintf("/api/users/%d", registered.ID)
+	request("PATCH", registeredPath, `{"active":true}`, viewerCookie, 403)
+	approved := readAccount(request("PATCH", registeredPath, `{"active":true}`, adminCookie, 200))
+	if !approved.Active || approved.PendingApproval || approved.MustChangePassword {
+		t.Fatal("approved users should log in with the password set during registration")
+	}
+	registeredCookie := session(login("Self.Registered", permanent, 200))
+	request("GET", "/api/scenes", "", registeredCookie, 200)
+	request("POST", "/api/tasks", "{}", registeredCookie, 403)
+	request("PATCH", registeredPath, `{"active":false}`, adminCookie, 200)
+	request("GET", "/api/auth/session", "", registeredCookie, 401)
+	login("self.registered", permanent, 401)
+	var registrationAudits int
+	if err := connection.QueryRowContext(ctx, `SELECT count(*) FROM auth_audit_log WHERE target_id=$1
+		AND action IN ('user_registered', 'user_registration_approved')`, registered.ID).Scan(&registrationAudits); err != nil || registrationAudits != 2 {
+		t.Fatalf("registration and approval should both be audited: %d (%v)", registrationAudits, err)
+	}
+	if _, err := connection.ExecContext(ctx, `INSERT INTO auth_registration_attempts (client_ip, attempts, expires_at)
+		VALUES ('192.0.2.50', 20, now() + interval '15 minutes')`); err != nil {
+		t.Fatal(err)
+	}
+	rateLimited := httptest.NewRequest("POST", "https://platform.test"+registerPath, strings.NewReader(registration)).WithContext(ctx)
+	rateLimited.RemoteAddr = "192.0.2.50:1234"
+	rateLimitedResponse := httptest.NewRecorder()
+	handler.ServeHTTP(rateLimitedResponse, rateLimited)
+	if rateLimitedResponse.Code != 429 {
+		t.Fatalf("registration rate limit returned %d", rateLimitedResponse.Code)
+	}
 
 	addResearcher := func(username string) (auth.User, *http.Cookie) {
 		t.Helper()

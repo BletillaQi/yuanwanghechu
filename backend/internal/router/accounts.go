@@ -5,6 +5,7 @@ import (
 	"errors"
 	"log"
 	"net/http"
+	"net/netip"
 	"net/url"
 	"strconv"
 	"strings"
@@ -22,6 +23,7 @@ type accountKey struct{}
 
 func (a accountRoutes) register(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/auth/login", a.login)
+	mux.HandleFunc("POST /api/auth/register", a.registerAccount)
 	mux.HandleFunc("POST /api/auth/logout", a.logout)
 	mux.HandleFunc("GET /api/auth/session", func(w http.ResponseWriter, r *http.Request) {
 		respond(w, http.StatusOK, requestUser(r))
@@ -46,7 +48,7 @@ func (a accountRoutes) protect(next *http.ServeMux) http.Handler {
 			return
 		}
 		path := r.URL.Path
-		if r.Method == http.MethodPost && (path == "/api/auth/login" || path == "/api/auth/logout") {
+		if r.Method == http.MethodPost && (path == "/api/auth/login" || path == "/api/auth/logout" || path == "/api/auth/register") {
 			next.ServeHTTP(w, r)
 			return
 		}
@@ -147,6 +149,24 @@ func (a accountRoutes) logout(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
+func (a accountRoutes) registerAccount(w http.ResponseWriter, r *http.Request) {
+	var input auth.RegistrationInput
+	address, err := netip.ParseAddrPort(r.RemoteAddr)
+	if err != nil || decode(r, &input) != nil {
+		accountError(w, auth.ErrInvalid)
+		return
+	}
+	if err := a.store.Register(r.Context(), input, address.Addr()); err != nil {
+		if errors.Is(err, auth.ErrThrottled) {
+			reject(w, http.StatusTooManyRequests, "注册请求过于频繁，请稍后重试")
+			return
+		}
+		accountError(w, err)
+		return
+	}
+	respond(w, http.StatusCreated, map[string]string{"status": "pending_approval"})
+}
+
 func (a accountRoutes) changePassword(w http.ResponseWriter, r *http.Request) {
 	var input struct {
 		CurrentPassword string
@@ -228,6 +248,8 @@ func accountError(w http.ResponseWriter, err error) {
 		reject(w, http.StatusBadRequest, "新密码须与当前密码不同")
 	case errors.Is(err, auth.ErrCredentials):
 		reject(w, http.StatusUnauthorized, "账号或密码错误，或账号已停用")
+	case errors.Is(err, auth.ErrPendingApproval):
+		reject(w, http.StatusForbidden, "账号待审核，请在管理员启用后登录")
 	case errors.Is(err, auth.ErrUnauthorized):
 		reject(w, http.StatusUnauthorized, "请重新登录")
 	case errors.Is(err, auth.ErrForbidden):

@@ -32,3 +32,13 @@ CREATE TABLE IF NOT EXISTS auth_login_attempts (
     expires_at timestamptz NOT NULL
 );
 CREATE INDEX IF NOT EXISTS auth_login_attempts_expiry_idx ON auth_login_attempts (expires_at);
+
+ALTER TABLE auth_users ADD COLUMN IF NOT EXISTS pending_approval boolean NOT NULL DEFAULT false
+    CHECK (NOT (pending_approval AND active));
+
+CREATE TABLE IF NOT EXISTS auth_registration_attempts (
+    client_ip inet PRIMARY KEY,
+    attempts integer NOT NULL,
+    expires_at timestamptz NOT NULL
+);
+CREATE INDEX IF NOT EXISTS auth_registration_attempts_expiry_idx ON auth_registration_attempts (expires_at);

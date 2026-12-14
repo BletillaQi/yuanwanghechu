@@ -83,6 +83,7 @@ func (s *Store) UpdateUser(ctx context.Context, actorID, targetID int64, input U
 		}
 		user, err := readUser(tx.QueryRowContext(ctx, `UPDATE auth_users
 			SET username=$2, display_name=$3, role=$4, active=$5,
+			    pending_approval=NOT $5 AND pending_approval,
 			    password_hash=COALESCE(NULLIF($6, ''), password_hash),
 			    must_change_password=CASE WHEN $6 <> '' THEN true ELSE must_change_password END
 			WHERE id=$1 RETURNING `+userColumns, targetID, updated.Username, updated.DisplayName, updated.Role, active, hash))
@@ -95,10 +96,14 @@ func (s *Store) UpdateUser(ctx context.Context, actorID, targetID int64, input U
 				return User{}, "", err
 			}
 		}
-		if hash != "" {
+		if hash != "" || (target.PendingApproval && active) {
 			if _, err := tx.ExecContext(ctx, "DELETE FROM auth_login_attempts WHERE username IN ($1, $2)", target.Username, user.Username); err != nil {
 				return User{}, "", err
 			}
+		}
+		if target.PendingApproval && active {
+			action = "user_registration_approved"
+		} else if hash != "" {
 			action = "user_password_reset"
 		} else if target.Active != active {
 			action = "user_disabled"

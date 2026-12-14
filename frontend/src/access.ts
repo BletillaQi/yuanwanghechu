@@ -2,6 +2,11 @@ import { createContext, useContext } from 'react'
 import type { Account } from './api'
 
 export const roleLabels = { admin: '管理员', researcher: '研究人员', viewer: '只读用户' }
+export const usernameRules = [
+  { required: true, message: '请输入账号' },
+  { pattern: /^[a-zA-Z0-9._-]+$/, message: '仅支持字母、数字、点、下划线和连字符' },
+]
+export const displayNameRules = [{ required: true, whitespace: true, message: '请输入姓名' }]
 export const passwordRules = [
   { required: true, message: '请输入密码' },
   { validator: (_: unknown, value?: string) => {

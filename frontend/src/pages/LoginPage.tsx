@@ -1,12 +1,14 @@
 import { Alert, Button, Form, Input } from 'antd'
 import { LockKeyhole, LogIn, UserRound } from 'lucide-react'
 import { useEffect, useState } from 'react'
+import { Link, useLocation } from 'react-router-dom'
 import { api, type Account } from '../api'
 
 type Credentials = { username: string; password: string }
 type LoginMethod = 'password' | 'development'
 
 export function LoginPage({ onLogin, sessionError }: { onLogin: (account: Account) => void; sessionError: string }) {
+  const { state } = useLocation()
   const [busy, setBusy] = useState<LoginMethod | null>(null)
   const [error, setError] = useState('')
   const [localDev, setLocalDev] = useState(false)
@@ -54,7 +56,7 @@ export function LoginPage({ onLogin, sessionError }: { onLogin: (account: Accoun
             disabled={busy === 'password'} loading={busy === 'development'}
             onClick={() => void signIn('development', localSignIn)}>本地开发进入</Button>}
         </section>
-        <p className="login-footnote">账号由平台管理员创建；不开放自助注册。</p>
+        <p className="login-footnote"><Link to="/register" state={state}>注册账号</Link></p>
       </div>
     </main>
   )
