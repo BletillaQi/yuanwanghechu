@@ -2,8 +2,7 @@ package router
 
 import (
 	"context"
-	"crypto/sha256"
-	"encoding/hex"
+	"database/sql"
 	"encoding/json"
 	"errors"
 	"io"
@@ -17,6 +16,7 @@ import (
 	"time"
 
 	"yuanwanghechu/backend/internal/model"
+	"yuanwanghechu/backend/internal/store"
 )
 
 const efficacyFileLimit = 10 << 20
@@ -35,6 +35,20 @@ func (s *Server) getEfficacy(w http.ResponseWriter, r *http.Request) {
 		reject(w, 404, "当前场景尚未配置效能指标目录")
 		return
 	}
+	if s.workspace != nil {
+		result, owner, err := s.workspace.LatestEfficacy(r.Context(), id)
+		if err == nil {
+			if !canReadFile(requestUser(r), owner) {
+				result.InputFileID = ""
+			}
+			respond(w, 200, result)
+			return
+		}
+		if !errors.Is(err, sql.ErrNoRows) {
+			reject(w, 500, "无法读取效能核算结果")
+			return
+		}
+	}
 	s.mu.Lock()
 	result, ok := s.data.EfficacyResults[id]
 	s.mu.Unlock()
@@ -42,6 +56,7 @@ func (s *Server) getEfficacy(w http.ResponseWriter, r *http.Request) {
 		respond(w, 200, nil)
 		return
 	}
+	result.InputFileID = ""
 	respond(w, 200, result)
 }
 
@@ -103,21 +118,24 @@ func (s *Server) receiveEfficacy(mode string, slots chan struct{}) http.HandlerF
 		if mode == "file" {
 			suffix = ".xlsx"
 		}
-		file, err := os.CreateTemp("", "efficacy-*"+suffix)
-		if err != nil {
-			reject(w, 500, "无法暂存效能核算输入")
-			return
-		}
-		defer os.Remove(file.Name())
-		digest := sha256.New()
-		size, readErr := io.Copy(io.MultiWriter(file, digest), io.LimitReader(input, limit+1))
-		closeErr := file.Close()
+		file, err := s.workspace.Stage(input, suffix, limit)
 		var sizeErr *http.MaxBytesError
-		if size > limit || errors.As(readErr, &sizeErr) {
+		if errors.Is(err, store.ErrFileTooLarge) || errors.As(err, &sizeErr) {
 			reject(w, 413, "效能核算输入大小超限")
 			return
 		}
-		if closeErr != nil || readErr != nil || size == 0 {
+		var diskErr *os.PathError
+		if errors.As(err, &diskErr) {
+			log.Printf("stage efficacy input: %v", diskErr)
+			reject(w, 500, "无法暂存效能核算输入")
+			return
+		}
+		if err != nil {
+			reject(w, 400, "效能核算输入为空或无法读取")
+			return
+		}
+		defer file.Discard()
+		if file.Size == 0 {
 			reject(w, 400, "效能核算输入为空或无法读取")
 			return
 		}
@@ -125,7 +143,7 @@ func (s *Server) receiveEfficacy(mode string, slots chan struct{}) http.HandlerF
 
 		ctx, cancel := context.WithTimeout(r.Context(), 45*time.Second)
 		defer cancel()
-		reply, err := runEfficacy(ctx, mode, id, file.Name())
+		reply, err := runEfficacy(ctx, mode, id, file.Path)
 		if err != nil {
 			if ctx.Err() != nil {
 				reject(w, 504, "效能核算超时或取消")
@@ -149,21 +167,14 @@ func (s *Server) receiveEfficacy(mode string, slots chan struct{}) http.HandlerF
 		record.CreatedAt = time.Now().UTC().Format(time.RFC3339Nano)
 		record.InputType = mode
 		record.FileName = filename
-		record.InputHash = hex.EncodeToString(digest.Sum(nil))
-		s.mu.Lock()
-		before, existed := s.data.EfficacyResults[id]
-		s.data.EfficacyResults[id] = record
-		if err = s.save(); err != nil {
-			if existed {
-				s.data.EfficacyResults[id] = before
-			} else {
-				delete(s.data.EfficacyResults, id)
-			}
-			s.mu.Unlock()
-			reject(w, 500, "无法保存效能核算结果")
+		if filename == "" {
+			filename = "annual-input.ndjson"
+		}
+		if err := s.workspace.SaveEfficacy(r.Context(), file, filename, requestUser(r).ID, &record); err != nil {
+			log.Printf("archive efficacy input: %v", err)
+			reject(w, 500, "无法归档效能核算输入与结果")
 			return
 		}
-		s.mu.Unlock()
 		respond(w, 201, record)
 	}
 }

@@ -7,7 +7,8 @@ import { scenarios } from '../data'
 import { inspectCsv, type CustomScene, type PrototypeContext } from '../prototypeScenes'
 import { readSceneStatusOverrides, saveSceneStatusOverrides, type SceneStatus } from '../sceneStatus'
 import { api } from '../api'
-import type { Task } from '../api'
+import type { Account, Task } from '../api'
+import { roleLabels } from '../access'
 
 interface SceneForm { name: string; location: string; description: string }
 type CsvPreview = ReturnType<typeof inspectCsv> & { fileName: string }
@@ -18,7 +19,7 @@ const utilityTitles: Record<string, string> = {
   '/models': '模型总控',
 }
 
-export function AppShell({ onExitDemo }: { onExitDemo: () => void }) {
+export function AppShell({ account, onLogout }: { account: Account; onLogout: () => Promise<void> }) {
   const location = useLocation()
   const navigate = useNavigate()
   const [customScenes, setCustomScenes] = useState<CustomScene[]>([])
@@ -31,6 +32,8 @@ export function AppShell({ onExitDemo }: { onExitDemo: () => void }) {
   const [csv, setCsv] = useState<CsvPreview | null>(null)
   const [sceneForm] = Form.useForm<SceneForm>()
   const [messageApi, contextHolder] = message.useMessage()
+  const [loggingOut, setLoggingOut] = useState(false)
+  const canEdit = account.role !== 'viewer'
   const routeSceneId = location.pathname.match(/^\/scenes\/([^/]+)\//)?.[1]
   const sceneId = routeSceneId ?? activeSceneId
   const activeScene = [...scenarios, ...customScenes].find((item) => item.id === sceneId)
@@ -96,6 +99,12 @@ export function AppShell({ onExitDemo }: { onExitDemo: () => void }) {
     navigate('/scenes/' + id + '/data')
   }
   const context: PrototypeContext = { customScenes, setCustomScenes, activeSceneId: sceneId, setActiveSceneId, openCreateScene, sceneStatusOverrides, isSceneStatusBusy, setSceneStatusOverride, backendTasks }
+  const exit = async () => {
+    setLoggingOut(true)
+    try { await onLogout() }
+    catch { messageApi.error('退出登录失败，请重试') }
+    finally { setLoggingOut(false) }
+  }
   return (
     <div className="app-shell scene-shell">
       {contextHolder}
@@ -106,24 +115,25 @@ export function AppShell({ onExitDemo }: { onExitDemo: () => void }) {
             const Icon = 'icon' in scene ? scene.icon : FileSpreadsheet
             return <div key={scene.id} className={'scene-nav-item' + (routeSceneId === scene.id ? ' active' : '')}>
               <NavLink to={'/scenes/' + scene.id + '/data'} onClick={() => setActiveSceneId(scene.id)}><Icon size={18} /><span>{scene.shortName}</span></NavLink>
-              <SceneStatusControl sceneId={scene.id} sceneName={scene.shortName} overrides={sceneStatusOverrides} tasks={backendTasks} disabled={isSceneStatusBusy(scene.id)} onChange={setSceneStatusOverride} />
+              <SceneStatusControl sceneId={scene.id} sceneName={scene.shortName} overrides={sceneStatusOverrides} tasks={backendTasks} readOnly={!canEdit} disabled={isSceneStatusBusy(scene.id)} onChange={setSceneStatusOverride} />
             </div>
           })}
-          <Button className="create-scene-link" type="dashed" icon={<Plus size={16} />} onClick={openCreateScene}>自定义场景</Button>
+          {canEdit && <Button className="create-scene-link" type="dashed" icon={<Plus size={16} />} onClick={openCreateScene}>自定义场景</Button>}
         </nav>
       </aside>
       <div className="main-shell">
         <header className="topbar scene-topbar">
           <NavLink to={'/scenes/' + sceneId + '/data'} className="topbar-brand"><span className="brand-mark"><Waves size={21} /></span><strong>源网荷储协同仿真</strong></NavLink>
           <div className="topbar-actions">
-            <span className="topbar-user"><span className="topbar-user-dot" />访客</span>
+            <span className="topbar-user" title={roleLabels[account.role]}><span className="topbar-user-dot" />{account.displayName}</span>
             <Dropdown menu={{ items: [
-              { key: 'new', icon: <Plus size={15} />, label: '新建仿真任务', onClick: () => navigate('/new', { state: { sceneId } }) },
+              canEdit ? { key: 'new', icon: <Plus size={15} />, label: '新建仿真任务', onClick: () => navigate('/new', { state: { sceneId } }) } : null,
               { key: 'evaluation', icon: <LayoutDashboard size={15} />, label: '方案评估', onClick: () => navigate('/evaluation') },
               { key: 'reports', icon: <FileText size={15} />, label: '报告中心', onClick: () => navigate('/reports') },
-              { key: 'models', icon: <Settings2 size={15} />, label: '模型总控', onClick: () => navigate('/models') },
-              { key: 'users', label: '用户管理', onClick: () => navigate('/users') },
-              { key: 'exit', label: '退出', onClick: () => { onExitDemo(); navigate('/login') } },
+              canEdit ? { key: 'models', icon: <Settings2 size={15} />, label: '模型总控', onClick: () => navigate('/models') } : null,
+              account.role === 'admin' ? { key: 'users', label: '用户管理', onClick: () => navigate('/users') } : null,
+              { key: 'password', label: '修改密码', onClick: () => navigate('/change-password', { state: { from: location.pathname + location.search + location.hash } }) },
+              { key: 'exit', label: '退出登录', disabled: loggingOut, onClick: () => void exit() },
             ] }} placement="bottomRight">
               <Button className="account-button" icon={<UserRound size={18} />} aria-label="账户和工具菜单"><ChevronDown size={15} /></Button>
             </Dropdown>

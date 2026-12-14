@@ -1,15 +1,15 @@
 package router
 
 import (
+	"database/sql"
 	"encoding/json"
+	"errors"
 	"fmt"
-	"io"
 	"net/http"
-	"net/url"
-	"os"
-	"path/filepath"
 	"strings"
 	"time"
+
+	"yuanwanghechu/backend/internal/auth"
 )
 
 var documentKinds = map[string]bool{"optimization": true, "stakeholders": true, "incentive": true, "load-response": true, "game-inputs": true, "policy-tools": true, "runtime-data": true, "market-context": true}
@@ -37,65 +37,6 @@ func (s *Server) registerWorkspaceRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/algorithms/{kind}", s.unavailableAlgorithm)
 	mux.HandleFunc("POST /api/uploads", s.uploadFile)
 	mux.HandleFunc("GET /api/uploads/{id}", s.getUpload)
-}
-func (s *Server) uploadFile(w http.ResponseWriter, r *http.Request) {
-	r.Body = http.MaxBytesReader(w, r.Body, 6<<20)
-	file, header, e := r.FormFile("file")
-	if e != nil {
-		reject(w, 400, "file required")
-		return
-	}
-	defer file.Close()
-	name := filepath.Base(header.Filename)
-	ext := strings.ToLower(filepath.Ext(name))
-	if name == "" || name == "." || (ext != ".csv" && ext != ".bpa" && ext != ".cime") {
-		reject(w, 400, "unsupported file")
-		return
-	}
-	contents, e := io.ReadAll(io.LimitReader(file, (5<<20)+1))
-	if e != nil || len(contents) > 5<<20 {
-		reject(w, 400, "file exceeds 5 MB")
-		return
-	}
-	id := fmt.Sprintf("upload-%d", time.Now().UnixNano())
-	dir := filepath.Join(filepath.Dir(s.path), "uploads")
-	if e = os.MkdirAll(dir, 0700); e != nil {
-		reject(w, 500, "cannot save upload")
-		return
-	}
-	path := filepath.Join(dir, id)
-	if e = os.WriteFile(path, contents, 0600); e != nil {
-		reject(w, 500, "cannot save upload")
-		return
-	}
-	uploaded := Upload{ID: id, Name: name, Size: int64(len(contents))}
-	s.mu.Lock()
-	s.data.Uploads[id] = uploaded
-	if e = s.save(); e != nil {
-		delete(s.data.Uploads, id)
-		s.mu.Unlock()
-		_ = os.Remove(path)
-		reject(w, 500, "cannot save upload")
-		return
-	}
-	s.mu.Unlock()
-	respond(w, 201, uploaded)
-}
-func (s *Server) getUpload(w http.ResponseWriter, r *http.Request) {
-	id := r.PathValue("id")
-	if !validID(id) {
-		reject(w, 400, "invalid upload id")
-		return
-	}
-	s.mu.Lock()
-	item, ok := s.data.Uploads[id]
-	s.mu.Unlock()
-	if !ok {
-		reject(w, 404, "upload not found")
-		return
-	}
-	w.Header().Set("Content-Disposition", "attachment; filename*=UTF-8''"+url.PathEscape(item.Name))
-	http.ServeFile(w, r, filepath.Join(filepath.Dir(s.path), "uploads", id))
 }
 func readRaw(r *http.Request) (json.RawMessage, error) {
 	r.Body = http.MaxBytesReader(nil, r.Body, 8<<20)
@@ -245,9 +186,16 @@ func (s *Server) putDocument(w http.ResponseWriter, r *http.Request) {
 	_, _ = w.Write(value)
 }
 func (s *Server) getDraft(w http.ResponseWriter, r *http.Request) {
-	s.mu.Lock()
-	v := s.data.SetupDraft
-	s.mu.Unlock()
+	user := requestUser(r)
+	v, err := s.workspace.Draft(r.Context(), user.ID)
+	if errors.Is(err, sql.ErrNoRows) && user.Role == auth.Admin {
+		s.mu.Lock()
+		v = s.data.SetupDraft
+		s.mu.Unlock()
+	} else if err != nil && !errors.Is(err, sql.ErrNoRows) {
+		reject(w, 500, "cannot read draft")
+		return
+	}
 	if len(v) == 0 {
 		reject(w, 404, "draft not found")
 		return
@@ -261,16 +209,10 @@ func (s *Server) putDraft(w http.ResponseWriter, r *http.Request) {
 		reject(w, 400, "invalid draft")
 		return
 	}
-	s.mu.Lock()
-	old := s.data.SetupDraft
-	s.data.SetupDraft = v
-	if e = s.save(); e != nil {
-		s.data.SetupDraft = old
-		s.mu.Unlock()
+	if e = s.workspace.SaveDraft(r.Context(), requestUser(r).ID, v); e != nil {
 		reject(w, 500, "cannot save draft")
 		return
 	}
-	s.mu.Unlock()
 	w.Header().Set("Content-Type", "application/json")
 	_, _ = w.Write(v)
 }
@@ -308,14 +250,18 @@ func (s *Server) createTask(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	task := Task{ID: fmt.Sprintf("task-%d", time.Now().UnixNano()), SceneID: input.SceneID, Name: input.Name, Status: "排队中", Phase: "等待模型接入", Progress: 0, Updated: time.Now().Format(time.RFC3339), Configuration: input.Configuration}
-	s.mu.Lock()
 	for _, upload := range configuration.Uploads {
-		if saved, ok := s.data.Uploads[upload.ID]; !ok || saved.Name != upload.Name {
-			s.mu.Unlock()
+		saved, _, err := s.accessibleFile(r, upload.ID)
+		if errors.Is(err, sql.ErrNoRows) || (err == nil && (saved.Kind != "upload" || saved.Name != upload.Name)) {
 			reject(w, 400, "unknown upload")
 			return
 		}
+		if err != nil {
+			reject(w, 500, "cannot read upload")
+			return
+		}
 	}
+	s.mu.Lock()
 	s.data.Tasks = append(s.data.Tasks, task)
 	if e := s.save(); e != nil {
 		s.data.Tasks = s.data.Tasks[:len(s.data.Tasks)-1]

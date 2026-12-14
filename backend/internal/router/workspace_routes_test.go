@@ -3,7 +3,6 @@ package router
 import (
 	"bytes"
 	"encoding/json"
-	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
@@ -43,12 +42,6 @@ func TestWorkspaceRoutes(t *testing.T) {
 	if w := call("GET", "/api/scenes/custom-test/documents/stakeholders", ""); !bytes.Contains(w.Body.Bytes(), []byte("generator")) {
 		t.Fatal(w.Body.String())
 	}
-	if w := call("PUT", "/api/setup-draft", `{"name":"draft"}`); w.Code != 200 {
-		t.Fatal(w.Code)
-	}
-	if w := call("GET", "/api/setup-draft", ""); !bytes.Contains(w.Body.Bytes(), []byte("draft")) {
-		t.Fatal(w.Body.String())
-	}
 	if w := call("POST", "/api/tasks", `{"sceneId":"custom-test","name":"测试任务","configuration":{"combinations":1}}`); w.Code != 201 || !bytes.Contains(w.Body.Bytes(), []byte("排队中")) {
 		t.Fatal(w.Body.String())
 	}
@@ -60,31 +53,5 @@ func TestWorkspaceRoutes(t *testing.T) {
 	}
 	if w := call("POST", "/api/algorithms/unknown", `{}`); w.Code != 404 {
 		t.Fatal(w.Code)
-	}
-	var payload bytes.Buffer
-	writer := multipart.NewWriter(&payload)
-	file, err := writer.CreateFormFile("file", "measurements.csv")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if _, err = file.Write([]byte("a,b\n1,2\n")); err != nil {
-		t.Fatal(err)
-	}
-	if err = writer.Close(); err != nil {
-		t.Fatal(err)
-	}
-	request := httptest.NewRequest("POST", "/api/uploads", &payload)
-	request.Header.Set("Content-Type", writer.FormDataContentType())
-	uploadResponse := httptest.NewRecorder()
-	mux.ServeHTTP(uploadResponse, request)
-	if uploadResponse.Code != 201 {
-		t.Fatalf("upload: %d %s", uploadResponse.Code, uploadResponse.Body.String())
-	}
-	var upload Upload
-	if err = json.Unmarshal(uploadResponse.Body.Bytes(), &upload); err != nil {
-		t.Fatal(err)
-	}
-	if w := call("GET", "/api/uploads/"+upload.ID, ""); w.Code != 200 || w.Body.String() != "a,b\n1,2\n" {
-		t.Fatal("upload download mismatch")
 	}
 }

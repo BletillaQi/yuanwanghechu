@@ -12,6 +12,26 @@ export type TraceResponse = {
 }
 export type Task = { id: string; sceneId: string; name: string; status: string; phase: string; progress: number; updated: string; configuration: unknown }
 export type UploadedFile = { id: string; name: string; size: number }
+export type AccountRole = 'admin' | 'researcher' | 'viewer'
+export type Account = {
+  id: number
+  username: string
+  displayName: string
+  role: AccountRole
+  active: boolean
+  mustChangePassword: boolean
+}
+export type AccountInput = Pick<Account, 'username' | 'displayName' | 'role'> & { password?: string }
+export const sessionExpiredEvent = 'platform-session-expired'
+
+export class ApiError extends Error {
+  readonly status: number
+
+  constructor(status: number, message: string) {
+    super(message)
+    this.status = status
+  }
+}
 
 async function request<T>(
   path: string,
@@ -22,10 +42,14 @@ async function request<T>(
   if (!(init?.body instanceof FormData) && !headers.has('Content-Type')) headers.set('Content-Type', 'application/json')
   const response = await fetch(path, { ...init, headers })
   if (!response.ok) {
+    if (response.status === 401 && path !== '/api/auth/login' && path !== '/api/auth/session') {
+      window.dispatchEvent(new Event(sessionExpiredEvent))
+    }
     const detail = showReason ? await response.json().catch(() => null) : null
     const fallback = typeof showReason === 'function' ? showReason(response.status) : `API ${response.status}`
-    throw new Error(typeof detail?.error === 'string' ? detail.error : fallback)
+    throw new ApiError(response.status, typeof detail?.error === 'string' ? detail.error : fallback)
   }
+  if (response.status === 204) return undefined as T
   return response.json() as Promise<T>
 }
 
@@ -37,6 +61,19 @@ function efficacyRequestError(status: number) {
 }
 
 export const api = {
+  session: (signal?: AbortSignal) => request<Account>('/api/auth/session', { signal }, true),
+  login: (username: string, password: string) => request<Account>('/api/auth/login', {
+    method: 'POST', body: JSON.stringify({ username, password }),
+  }, true),
+  logout: () => request<void>('/api/auth/logout', { method: 'POST' }, true),
+  changePassword: (currentPassword: string, newPassword: string) => request<Account>('/api/auth/password', {
+    method: 'POST', body: JSON.stringify({ currentPassword, newPassword }),
+  }, true),
+  users: (signal?: AbortSignal) => request<Account[]>('/api/users', { signal }, true),
+  createUser: (input: AccountInput) => request<Account>('/api/users', { method: 'POST', body: JSON.stringify(input) }, true),
+  updateUser: (id: number, input: Partial<AccountInput> & { active?: boolean }) =>
+    request<Account>('/api/users/' + id, { method: 'PATCH', body: JSON.stringify(input) }, true),
+  deleteUser: (id: number) => request<void>('/api/users/' + id, { method: 'DELETE' }, true),
   efficacy: (sceneId: string, signal?: AbortSignal) =>
     request<EfficacyResult | null>(scenePath(sceneId) + '/efficacy', { signal }, efficacyRequestError),
   evaluateEfficacyFile: (sceneId: string, file: File) => {
@@ -67,11 +104,9 @@ export const api = {
   models: () => request<{ name: string; status: string }[]>('/api/models'),
   reports: () => request<unknown[]>('/api/reports'),
   algorithm: <T = unknown>(kind: string, input: unknown, signal?: AbortSignal) => request<T>(`/api/algorithms/${kind}`, { method: 'POST', body: JSON.stringify(input), signal }, kind === 'topic2-game'),
-  upload: async (file: File): Promise<UploadedFile> => {
+  upload: (file: File) => {
     const body = new FormData()
     body.append('file', file)
-    const response = await fetch('/api/uploads', { method: 'POST', body })
-    if (!response.ok) throw new Error(`Upload ${response.status}`)
-    return response.json() as Promise<UploadedFile>
+    return request<UploadedFile>('/api/uploads', { method: 'POST', body })
   },
 }

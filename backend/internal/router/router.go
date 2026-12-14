@@ -2,9 +2,11 @@ package router
 
 import (
 	"encoding/json"
+	"errors"
 	"net/http"
 	"strings"
 	"sync"
+	"yuanwanghechu/backend/internal/auth"
 	"yuanwanghechu/backend/internal/middleware"
 	"yuanwanghechu/backend/internal/model"
 	"yuanwanghechu/backend/internal/store"
@@ -21,17 +23,31 @@ type Task = model.Task
 type Upload = model.Upload
 
 type Server struct {
-	mu   sync.Mutex
-	path string
-	data model.Data
+	mu        sync.Mutex
+	path      string
+	data      model.Data
+	workspace *store.Workspace
 }
 
-func New(path string) (http.Handler, error) {
+func New(path string, accountStore *auth.Store, workspace *store.Workspace, secureCookie bool) (http.Handler, error) {
+	if accountStore == nil || workspace == nil {
+		return nil, errors.New("account and workspace storage are required")
+	}
+	mux, err := newWorkspace(path, workspace)
+	if err != nil {
+		return nil, err
+	}
+	accounts := accountRoutes{store: accountStore, secure: secureCookie}
+	accounts.register(mux)
+	return middleware.Wrap(accounts.protect(mux)), nil
+}
+
+func newWorkspace(path string, workspace *store.Workspace) (*http.ServeMux, error) {
 	data, err := store.Load(path)
 	if err != nil {
 		return nil, err
 	}
-	s := &Server{path: path, data: data}
+	s := &Server{path: path, data: data, workspace: workspace}
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /api/health", func(w http.ResponseWriter, r *http.Request) { respond(w, 200, map[string]string{"status": "ok"}) })
 	mux.HandleFunc("GET /api/scenes/{id}/policy", s.getPolicy)
@@ -39,7 +55,7 @@ func New(path string) (http.Handler, error) {
 	mux.HandleFunc("POST /api/scenes/{id}/game", s.runGame)
 	mux.HandleFunc("GET /api/scenes/{id}/trace", s.getTrace)
 	s.registerWorkspaceRoutes(mux)
-	return middleware.Wrap(mux), nil
+	return mux, nil
 }
 func validID(id string) bool { return id != "" && len(id) <= 80 && !strings.ContainsAny(id, "/\\") }
 func respond(w http.ResponseWriter, status int, value any) {

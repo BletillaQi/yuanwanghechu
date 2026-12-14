@@ -18,7 +18,7 @@ scene 使用 `asset_template.json`，只提供资产、负荷、出力与成本�
 
 ## 运行
 
-从平台根目录在 Windows PowerShell 中执行以下命令。Go 后端首次推演时启动本地 Python 工作进程并载入权重，后续调用复用进程，每个方案独立初始化市场。
+先按[后端启动说明](../backend/README.md)配置 PostgreSQL 和管理员，再从平台根目录在 Windows PowerShell 中执行以下命令。Go 后端首次推演时启动本地 Python 工作进程并载入权重，后续调用复用进程，每个方案独立初始化市场。
 
 ```powershell
 python -m venv simulation/.venv

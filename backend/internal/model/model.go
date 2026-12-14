@@ -83,6 +83,7 @@ type EfficacyResult struct {
 	InputType      string            `json:"inputType"`
 	FileName       string            `json:"fileName,omitempty"`
 	InputHash      string            `json:"inputHash"`
+	InputFileID    string            `json:"inputFileId,omitempty"`
 	ScoringVersion string            `json:"scoringVersion"`
 	Source         map[string]string `json:"source"`
 	Catalog        json.RawMessage   `json:"catalog"`

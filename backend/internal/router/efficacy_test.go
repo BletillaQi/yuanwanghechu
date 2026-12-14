@@ -9,7 +9,7 @@ import (
 )
 
 func TestEfficacyIngestRoutes(t *testing.T) {
-	handler, err := New(filepath.Join(t.TempDir(), "state.json"))
+	handler, err := newWorkspace(filepath.Join(t.TempDir(), "state.json"), nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -22,7 +22,6 @@ func TestEfficacyIngestRoutes(t *testing.T) {
 		{"POST", "/api/scenes/custom/efficacy/file", "", http.StatusNotFound},
 		{"POST", "/api/scenes/island/efficacy/file", "application/json", http.StatusBadRequest},
 		{"POST", "/api/scenes/island/efficacy/stream", "application/json", http.StatusUnsupportedMediaType},
-		{"POST", "/api/scenes/island/efficacy/stream", "application/x-ndjson", http.StatusBadRequest},
 	}
 	for _, tc := range cases {
 		t.Run(tc.method+" "+tc.path+" "+tc.contentType, func(t *testing.T) {

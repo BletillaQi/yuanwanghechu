@@ -4,6 +4,8 @@
 
 路径中的 `{id}` 为场景 ID，支持 `offshore`、`island`、`distribution`、`weather`、`vpp`、`carbon`。
 
+调用者须携带平台会话 Cookie。流式提交和工作簿上传使用已完成首次改密的管理员或研究人员账号，评估结果也可由只读账号查看。[账号及命令行登录说明](../backend/README.md)
+
 | 方法与路径 | 输入与输出 |
 | --- | --- |
 | `POST /api/scenes/{id}/efficacy/file` | multipart/form-data，唯一使用的文件字段为 `file`，接受最大 10 MiB 的 .xlsx |
@@ -11,6 +13,8 @@
 | `GET /api/scenes/{id}/efficacy` | 返回该场景最近一次成功结果，暂无结果时返回 JSON `null` |
 
 两个 POST 正常完成时返回 201，并发布该场景最新结果。响应包含 `source`、`inputType`、`inputHash`、`scoringVersion`、按场景分层的 `catalog` 和含基准、待评、差值的 `result`。其中输入哈希标识提交内容，评分版本是评分区间和权重的哈希。输入无效返回 422 和 `error`，超过大小限制返回 413，请求类型错误返回 415。
+
+核算成功后，原始 XLSX 或 NDJSON 随结果归档。上传者和管理员的结果响应包含 `inputFileId`，可通过 `GET /api/uploads/{inputFileId}` 下载原始输入。文件位置和备份方式见[单服务器文件持久化](../backend/README.md#单服务器文件持久化)。
 
 ## 流式输入
 

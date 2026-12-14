@@ -12,7 +12,7 @@
 .scene-navigation .scene-nav-item.active a { color: var(--saas_dashboard-color-1); }
 .scene-navigation a.active svg { color: var(--saas_dashboard-color-1); }
 .scene-navigation a span { overflow-wrap: anywhere; }
-.scene-status-control.ant-btn { display: inline-flex; align-items: center; gap: 5px; width: auto; height: 24px; padding: 0 6px; color: #64748b; font-size: 11px; line-height: 1; }
+.scene-status-control.ant-btn, span.scene-status-control { display: inline-flex; align-items: center; gap: 5px; width: auto; height: 24px; padding: 0 6px; color: #64748b; font-size: 11px; line-height: 1; }
 .scene-status-control.ant-btn:hover { color: #334155; background: #e9eef5; }
 .scene-status-control.manual { font-weight: 700; }
 .scene-status-source { color: #8492a5; font-size: 10px; font-weight: 400; }

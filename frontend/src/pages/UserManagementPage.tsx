@@ -1,58 +1,153 @@
-import { Button, Form, Input, Modal, Popconfirm, Select, Space, Switch, Table, Tag, message } from 'antd'
+import { Alert, Button, Form, Input, Modal, Popconfirm, Select, Space, Switch, Table, Tag, message } from 'antd'
 import { Pencil, Plus, Search, Trash2 } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { passwordRules, roleLabels, useAccount } from '../access'
+import { api, ApiError, type Account, type AccountInput, type AccountRole } from '../api'
 
-type Role = '管理员' | '研究人员' | '只读用户'
-type Account = { key: number; username: string; displayName: string; role: Role; active: boolean }
-type AccountForm = Pick<Account, 'username' | 'displayName' | 'role'>
+const roleOptions = Object.entries(roleLabels).map(([value, label]) => ({ value, label }))
+const roleDescriptions = {
+  admin: '用户管理、任务配置、运行监控与结果查看',
+  researcher: '任务配置、运行监控与结果查看',
+  viewer: '场景总览、评估与报告查看',
+}
 
-const roleOptions: Role[] = ['管理员', '研究人员', '只读用户']
-export function UserManagementPage() {
+function errorMessage(error: unknown) {
+  return error instanceof ApiError ? error.message : '无法连接账号服务，请稍后重试'
+}
+
+export function UserManagementPage({ onAccountUpdated }: { onAccountUpdated: (account: Account) => void }) {
+  const currentAccount = useAccount()
   const [accounts, setAccounts] = useState<Account[]>([])
   const [editing, setEditing] = useState<Account | null>(null)
   const [modalOpen, setModalOpen] = useState(false)
   const [query, setQuery] = useState('')
-  const [form] = Form.useForm<AccountForm>()
+  const [loading, setLoading] = useState(true)
+  const [saving, setSaving] = useState(false)
+  const [loadError, setLoadError] = useState('')
+  const [loadAttempt, setLoadAttempt] = useState(0)
+  const [form] = Form.useForm<AccountInput>()
   const [messageApi, contextHolder] = message.useMessage()
 
-  const openCreate = () => { setEditing(null); form.resetFields(); setModalOpen(true) }
-  const openEdit = (account: Account) => { setEditing(account); form.setFieldsValue(account); setModalOpen(true) }
-  const saveAccount = (values: AccountForm) => {
-    const username = values.username.trim()
-    if (accounts.some((account) => account.username === username && account.key !== editing?.key)) {
-      form.setFields([{ name: 'username', errors: ['账号已存在'] }])
-      return
-    }
-    if (editing) {
-      setAccounts((current) => current.map((account) => account.key === editing.key ? { ...account, ...values, username, displayName: values.displayName.trim() } : account))
-    } else {
-      setAccounts((current) => [...current, { ...values, key: Date.now(), username, displayName: values.displayName.trim(), active: true }])
-    }
-    setModalOpen(false)
-    messageApi.success(editing ? '用户已更新' : '用户已添加')
+  useEffect(() => {
+    const controller = new AbortController()
+    void api.users(controller.signal).then((users) => {
+      if (!controller.signal.aborted) setAccounts(users)
+    }).catch((error) => {
+      if (!controller.signal.aborted) setLoadError(errorMessage(error))
+    }).finally(() => {
+      if (!controller.signal.aborted) setLoading(false)
+    })
+    return () => controller.abort()
+  }, [loadAttempt])
+
+  function retry() {
+    setLoading(true)
+    setLoadError('')
+    setLoadAttempt((attempt) => attempt + 1)
   }
-  const visibleAccounts = accounts.filter((account) => [account.username, account.displayName, account.role].some((value) => value.toLowerCase().includes(query.toLowerCase())))
+
+  function openEditor(account: Account | null) {
+    setEditing(account)
+    form.resetFields()
+    if (account) form.setFieldsValue({ username: account.username, displayName: account.displayName, role: account.role })
+    setModalOpen(true)
+  }
+
+  function replaceAccount(account: Account) {
+    setAccounts((items) => items.map((item) => item.id === account.id ? account : item))
+    if (account.id === currentAccount?.id) onAccountUpdated(account)
+  }
+
+  async function saveAccount(values: AccountInput) {
+    setSaving(true)
+    try {
+      const input = { ...values, username: values.username.trim(), displayName: values.displayName.trim() }
+      if (editing) replaceAccount(await api.updateUser(editing.id, input))
+      else {
+        const account = await api.createUser(input)
+        setAccounts((items) => [...items, account])
+      }
+      form.resetFields()
+      setModalOpen(false)
+      messageApi.success(editing ? '用户已更新' : '用户已添加')
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 409) form.setFields([{ name: 'username', errors: [error.message] }])
+      else messageApi.error(errorMessage(error))
+    } finally { setSaving(false) }
+  }
+
+  async function setActive(account: Account, active: boolean) {
+    setSaving(true)
+    try {
+      replaceAccount(await api.updateUser(account.id, { active }))
+      messageApi.success(active ? '用户已启用' : '用户已停用')
+    } catch (error) { messageApi.error(errorMessage(error)) }
+    finally { setSaving(false) }
+  }
+
+  async function deleteAccount(id: number) {
+    setSaving(true)
+    try {
+      await api.deleteUser(id)
+      setAccounts((items) => items.filter((item) => item.id !== id))
+      messageApi.success('用户已删除')
+    } catch (error) { messageApi.error(errorMessage(error)) }
+    finally { setSaving(false) }
+  }
+
+  const search = query.trim().toLowerCase()
+  const visibleAccounts = accounts.filter(({ username, displayName, role }) =>
+    [username, displayName, roleLabels[role]].some((value) => value.toLowerCase().includes(search)))
+  const editingSelf = editing !== null && editing.id === currentAccount?.id
 
   return (
     <div className="page-stack access-page">
       {contextHolder}
-      <div className="access-heading"><div><span>系统管理 / 账号与角色</span><h2>用户管理</h2></div><Button type="primary" icon={<Plus size={16} />} onClick={openCreate}>新增用户</Button></div>
+      <div className="access-heading"><div><span>系统管理 / 账号与角色</span><h2>用户管理</h2></div>
+        <Button type="primary" icon={<Plus size={16} />} disabled={loading || saving || !!loadError} onClick={() => openEditor(null)}>新增用户</Button>
+      </div>
       <section className="access-section" aria-label="用户列表">
-        <div className="access-toolbar"><div><h3>用户列表</h3><span>共 {accounts.length} 个用户</span></div><Input prefix={<Search size={16} />} placeholder="搜索账号、姓名或角色" allowClear value={query} onChange={(event) => setQuery(event.target.value)} /></div>
-        <Table<Account> rowKey="key" dataSource={visibleAccounts} pagination={false} scroll={{ x: 730 }} columns={[
-          { title: '账号', dataIndex: 'username', key: 'username', render: (value: string) => <strong>{value}</strong> },
-          { title: '姓名', dataIndex: 'displayName', key: 'displayName' },
-          { title: '角色', dataIndex: 'role', key: 'role', render: (role: Role) => <Tag color={role === '管理员' ? 'cyan' : role === '研究人员' ? 'blue' : 'default'}>{role}</Tag> },
-          { title: '状态', key: 'active', render: (_, account) => <Switch size="small" checked={account.active} checkedChildren="启用" unCheckedChildren="停用" onChange={(active) => setAccounts((current) => current.map((item) => item.key === account.key ? { ...item, active } : item))} /> },
-          { title: '操作', key: 'actions', render: (_, account) => <Space size="small"><Button type="text" size="small" aria-label={'编辑' + account.username} icon={<Pencil size={15} />} onClick={() => openEdit(account)} /><Popconfirm title="删除用户？" onConfirm={() => setAccounts((current) => current.filter((item) => item.key !== account.key))}><Button type="text" size="small" danger aria-label={'删除' + account.username} icon={<Trash2 size={15} />} /></Popconfirm></Space> },
-        ]} />
+        <div className="access-toolbar"><div><h3>用户列表</h3><span>共 {accounts.length} 个用户</span></div>
+          <Input prefix={<Search size={16} />} placeholder="搜索账号、姓名或角色" allowClear value={query} onChange={(event) => setQuery(event.target.value)} />
+        </div>
+        {loadError ? <Alert type="error" title={loadError} showIcon action={<Button onClick={retry}>重试</Button>} /> :
+          <Table<Account> rowKey="id" dataSource={visibleAccounts} loading={loading} pagination={{ pageSize: 10, hideOnSinglePage: true }} scroll={{ x: 730 }} columns={[
+            { title: '账号', dataIndex: 'username', key: 'username', render: (value: string) => <strong>{value}</strong> },
+            { title: '姓名', dataIndex: 'displayName', key: 'displayName' },
+            { title: '角色', dataIndex: 'role', key: 'role', render: (role: AccountRole) => <Tag color={role === 'admin' ? 'cyan' : role === 'researcher' ? 'blue' : 'default'}>{roleLabels[role]}</Tag> },
+            { title: '状态', key: 'active', render: (_, account) => <Switch size="small" checked={account.active}
+              aria-label={'启用账号 ' + account.username} disabled={saving || account.id === currentAccount?.id}
+              checkedChildren="启用" unCheckedChildren="停用" onChange={(active) => void setActive(account, active)} /> },
+            { title: '操作', key: 'actions', render: (_, account) => <Space size="small">
+              <Button type="text" size="small" disabled={saving} aria-label={'编辑' + account.username} icon={<Pencil size={15} />} onClick={() => openEditor(account)} />
+              <Popconfirm title="确定删除此用户？" description="该账号的登录会话将失效。" okText="删除" cancelText="取消"
+                disabled={account.id === currentAccount?.id || saving} onConfirm={() => deleteAccount(account.id)}>
+                <Button type="text" size="small" danger disabled={account.id === currentAccount?.id || saving} aria-label={'删除' + account.username} icon={<Trash2 size={15} />} />
+              </Popconfirm>
+            </Space> },
+          ]} />}
       </section>
-      <section className="access-section role-section" aria-label="角色与权限"><div className="access-toolbar"><div><h3>角色与权限</h3></div></div><div className="role-rows"><div><strong>管理员</strong><span>用户管理、任务配置与结果查看</span></div><div><strong>研究人员</strong><span>任务配置、运行监控与结果查看</span></div><div><strong>只读用户</strong><span>场景总览、评估与报告查看</span></div></div></section>
-      <Modal title={editing ? '编辑用户' : '新增用户'} open={modalOpen} onCancel={() => setModalOpen(false)} onOk={() => form.submit()} okText="保存" cancelText="取消" destroyOnHidden>
-        <Form form={form} layout="vertical" onFinish={saveAccount} requiredMark={false}>
-          <Form.Item label="账号" name="username" rules={[{ required: true, message: '请输入账号' }, { pattern: /^[a-zA-Z0-9._-]+$/, message: '仅支持字母、数字、点、下划线和连字符' }]}><Input maxLength={32} placeholder="例如 researcher01" autoComplete="off" /></Form.Item>
-          <Form.Item label="姓名" name="displayName" rules={[{ required: true, whitespace: true, message: '请输入姓名' }]}><Input maxLength={32} placeholder="输入显示名称" /></Form.Item>
-          <Form.Item label="角色" name="role" rules={[{ required: true, message: '请选择角色' }]}><Select options={roleOptions.map((role) => ({ value: role, label: role }))} placeholder="选择角色" /></Form.Item>
+      <section className="access-section role-section" aria-label="角色与权限">
+        <div className="access-toolbar"><div><h3>角色与权限</h3></div></div>
+        <div className="role-rows">{(Object.keys(roleLabels) as AccountRole[]).map((role) =>
+          <div key={role}><strong>{roleLabels[role]}</strong><span>{roleDescriptions[role]}</span></div>)}</div>
+      </section>
+      <Modal title={editing ? '编辑用户' : '新增用户'} open={modalOpen} onCancel={() => { if (!saving) { form.resetFields(); setModalOpen(false) } }}
+        onOk={() => form.submit()} okText="保存" cancelText="取消" forceRender confirmLoading={saving}>
+        <Form<AccountInput> form={form} layout="vertical" onFinish={(values) => void saveAccount(values)} requiredMark={false} disabled={saving}>
+          <Form.Item label="账号" name="username" rules={[{ required: true, message: '请输入账号' }, { pattern: /^[a-zA-Z0-9._-]+$/, message: '仅支持字母、数字、点、下划线和连字符' }]}>
+            <Input maxLength={32} placeholder="例如 researcher01" autoComplete="off" />
+          </Form.Item>
+          <Form.Item label="姓名" name="displayName" rules={[{ required: true, whitespace: true, message: '请输入姓名' }]}>
+            <Input maxLength={32} placeholder="输入显示名称" />
+          </Form.Item>
+          <Form.Item label="角色" name="role" rules={[{ required: true, message: '请选择角色' }]}>
+            <Select options={roleOptions} placeholder="选择角色" disabled={editingSelf} />
+          </Form.Item>
+          {!editingSelf && <Form.Item label={editing ? '重置临时密码' : '临时密码'} name="password" preserve={false}
+            rules={editing ? passwordRules.slice(1) : passwordRules} extra={editing ? '留空可保留当前密码。重置后，用户须在下次登录时修改密码。' : '用户首次登录时须修改密码。'}>
+            <Input.Password autoComplete="new-password" placeholder="至少 15 个字符" />
+          </Form.Item>}
         </Form>
       </Modal>
     </div>

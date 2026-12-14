@@ -137,4 +137,7 @@ export function MarketTrace({ run }: { run: MarketRun }) {
     ]} /></>
 }
 
-export function NoMarketRun({sceneId}: {sceneId:string}) { return <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={<Link to={'/scenes/'+sceneId+'/policy#policy-plan'}>前往政策方案，运行主体推演</Link>} /> }
+export function NoMarketRun({ sceneId, readOnly = false }: { sceneId: string; readOnly?: boolean }) {
+  return <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={readOnly ? '暂无主体推演结果' :
+    <Link to={'/scenes/' + sceneId + '/policy#policy-plan'}>前往政策方案，运行主体推演</Link>} />
+}

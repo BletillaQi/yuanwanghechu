@@ -1,8 +1,12 @@
-import { Navigate, Route, Routes } from 'react-router-dom'
-import { useState } from 'react'
+import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
+import { Spin } from 'antd'
+import { useEffect, useState } from 'react'
+import { AccountContext } from './access'
+import { api, ApiError, sessionExpiredEvent, type Account } from './api'
 import { AppShell } from './components/AppShell'
 import { EvaluationResultsPage } from './pages/EvaluationResultsPage'
 import { LoginPage } from './pages/LoginPage'
+import { ChangePasswordPage } from './pages/ChangePasswordPage'
 import { ModelControlPage } from './pages/ModelControlPage'
 import { SimulationSetupPage } from './pages/SimulationSetupPage'
 import { ReportCenterPage } from './pages/ReportCenterPage'
@@ -11,26 +15,73 @@ import { UserManagementPage } from './pages/UserManagementPage'
 import { SceneWorkspacePage } from './pages/SceneWorkspacePage'
 
 function App() {
-  const [demoSession, setDemoSession] = useState(false)
+  const [account, setAccount] = useState<Account | null | undefined>()
+  const [sessionError, setSessionError] = useState('')
+  const location = useLocation()
+  const navigate = useNavigate()
+  const requestedPath = location.state?.from
+  const returnPath = typeof requestedPath === 'string' && requestedPath.startsWith('/') &&
+    !requestedPath.startsWith('//') && !requestedPath.includes('\\') ? requestedPath : '/'
+  const currentPath = location.pathname + location.search + location.hash
 
-  return (
+  useEffect(() => {
+    const controller = new AbortController()
+    const expire = () => { setSessionError('会话已失效，请重新登录'); setAccount(null) }
+    window.addEventListener(sessionExpiredEvent, expire)
+    void api.session(controller.signal).then((user) => {
+      if (!controller.signal.aborted) setAccount(user)
+    }).catch((error) => {
+      if (controller.signal.aborted) return
+      if (!(error instanceof ApiError && error.status === 401)) setSessionError('无法连接账号服务，请稍后重试')
+      setAccount(null)
+    })
+    return () => { controller.abort(); window.removeEventListener(sessionExpiredEvent, expire) }
+  }, [])
+
+  function onLogin(user: Account) {
+    setSessionError('')
+    setAccount(user)
+  }
+
+  async function logout() {
+    await api.logout()
+    setSessionError('')
+    setAccount(null)
+    navigate('/login', { replace: true })
+  }
+
+  if (account === undefined) return <main className="session-loading"><Spin size="large" aria-label="正在检查登录状态" /></main>
+  if (!account) {
+    return location.pathname === '/login'
+      ? <LoginPage onLogin={onLogin} sessionError={sessionError} />
+      : <Navigate to="/login" state={{ from: location.pathname === '/change-password' ? returnPath : currentPath }} replace />
+  }
+  if (location.pathname === '/change-password') {
+    return <ChangePasswordPage account={account} onChanged={(user) => { setAccount(user); navigate(returnPath, { replace: true }) }} onLogout={logout} />
+  }
+  if (account.mustChangePassword) {
+    return <Navigate to="/change-password" replace state={{ from: location.pathname === '/login' ? returnPath : currentPath }} />
+  }
+
+  const canEdit = account.role !== 'viewer'
+  return <AccountContext.Provider value={account}>
     <Routes>
-      <Route path="login" element={<LoginPage onEnterDemo={() => setDemoSession(true)} />} />
-      <Route element={demoSession ? <AppShell onExitDemo={() => setDemoSession(false)} /> : <Navigate to="/login" replace />}>
+      <Route path="login" element={<Navigate to={returnPath} replace />} />
+      <Route element={<AppShell account={account} onLogout={logout} />}>
         <Route index element={<Navigate to="/scenes/offshore/data" replace />} />
         <Route path="scenes/vpp/data-configuration" element={<Navigate to="/scenes/vpp/policy#scene-config" replace />} />
         <Route path="scenes/:sceneId/:section" element={<SceneWorkspacePage />} />
-        <Route path="new" element={<SimulationSetupPage />} />
-        <Route path="running" element={<RunMonitorPage />} />
+        <Route path="new" element={canEdit ? <SimulationSetupPage /> : <Navigate to="/" replace />} />
+        <Route path="running" element={canEdit ? <RunMonitorPage /> : <Navigate to="/" replace />} />
         <Route path="evaluation" element={<EvaluationResultsPage />} />
         <Route path="reports" element={<ReportCenterPage />} />
-        <Route path="users" element={<UserManagementPage />} />
+        <Route path="users" element={account.role === 'admin' ? <UserManagementPage onAccountUpdated={setAccount} /> : <Navigate to="/" replace />} />
         <Route path="policy" element={<Navigate to="/new" replace />} />
-        <Route path="models" element={<ModelControlPage />} />
+        <Route path="models" element={canEdit ? <ModelControlPage /> : <Navigate to="/" replace />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
     </Routes>
-  )
+  </AccountContext.Provider>
 }
 
 export default App

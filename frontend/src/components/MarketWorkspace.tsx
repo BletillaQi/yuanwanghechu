@@ -6,8 +6,10 @@ import { describeRun, isStrategic, type MarketRun, type MarketRunInfo } from '..
 import { MarketComparison, MarketTrace, NoMarketRun, PolicyRunOutcomes } from './MarketResults'
 import { scenarios } from '../data'
 import { MarketPolicySection } from './MarketPolicySection'
+import { useAccount } from '../access'
 
 export function MarketWorkspace({sceneId, section, embedded = false}: {sceneId: string; section: string; embedded?: boolean}) {
+  const readOnly = useAccount()?.role === 'viewer'
   const [records,setRecords] = useState<MarketRunInfo[]>([])
   const [selected,setSelected] = useState('')
   const [current,setCurrent] = useState<MarketRun | null>(null)
@@ -56,7 +58,7 @@ export function MarketWorkspace({sceneId, section, embedded = false}: {sceneId: 
         <div className="scene-panel-title"><h3>{embedded ? (scenarios.find(s => s.id === sceneId)?.name ?? sceneId) + ' · 政策前后与方案对比' : '政策前后与方案对比'}</h3></div>
         <Space wrap className="policy-run-selection">{picker}{run && <label>比较对象 <Select aria-label="比较对象" value={other?.id ?? ''} style={{minWidth:190}} onChange={setCompare}
           options={[{value:'',label:'同场景基准'},...peers.map(r=>({value:r.id,label:describeRun(r)}))]} /></label>}</Space>
-        {warning}{run ? <MarketComparison run={run} other={other} /> : <NoMarketRun sceneId={sceneId} />}
+        {warning}{run ? <MarketComparison run={run} other={other} /> : <NoMarketRun sceneId={sceneId} readOnly={readOnly} />}
       </div>
       {run && <PolicyRunOutcomes run={run} other={other} />}
     </section></div>

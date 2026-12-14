@@ -14,6 +14,7 @@ export type EfficacyResult = {
   inputType: 'file' | 'stream'
   fileName?: string
   inputHash: string
+  inputFileId?: string
   scoringVersion: string
   source: { dataset?: string; runId?: string }
   catalog: Record<string, Record<string, string[]>>

@@ -1,16 +1,65 @@
 # Go API
 
-Requires Go 1.23 or newer. From `backend/`, run `go run ./cmd/server`. The API listens on
-`127.0.0.1:8080`; Vite proxies `/api` to it. Override the address with `ADDR`
-and the state file with `DATA_FILE`. By default, policy settings and the most
-recent game run per scene are stored in `backend/data/state.json`.
+需要 Go 1.23 或更新版本，以及 PostgreSQL。后端默认监听 `127.0.0.1:8080`，Vite 将 `/api` 转发到该地址。`ADDR` 和 `DATA_FILE` 分别用于覆盖监听地址和业务状态文件。
+
+## 本地启动与首个管理员
+
+账号、可撤销会话、登录限流、审计、个人仿真草稿、上传文件登记及年度核算记录使用 PostgreSQL。政策、场景和任务使用 `DATA_FILE` 指向的业务状态文件。
+
+使用现有 PostgreSQL 时，为平台创建专用数据库和可在其默认 schema 中建表的账号，再填写 `DATABASE_URL`。安装了 Docker 的 Windows 环境可从仓库根目录运行以下 PowerShell 命令，只需创建一次数据库容器。请妥善保存生成的数据库密码，以便重启时复用配置。
+
+```powershell
+$env:POSTGRES_USER = 'platform'
+$env:POSTGRES_DB = 'platform'
+$env:POSTGRES_PASSWORD = [guid]::NewGuid().ToString('N')
+docker run -d --name yuanwanghechu-postgres -p 127.0.0.1:5432:5432 --env POSTGRES_USER --env POSTGRES_DB --env POSTGRES_PASSWORD -v yuanwanghechu-pgdata:/var/lib/postgresql/data postgres:17
+$env:DATABASE_URL = "postgres://platform:$($env:POSTGRES_PASSWORD)@127.0.0.1:5432/platform?sslmode=disable"
+$env:BOOTSTRAP_ADMIN_USERNAME = 'admin'
+$env:BOOTSTRAP_ADMIN_PASSWORD = Read-Host '设置临时管理员密码（至少 15 个字符）' -MaskInput
+Set-Location backend
+go run ./cmd/server
+```
+
+后端启动时创建账号所需数据表。数据库为空时使用两个 `BOOTSTRAP_ADMIN_*` 环境变量创建首个管理员。初始化完成后可移除这两个变量，后续启动只需保留 `DATABASE_URL`。在另一个终端从 `frontend/` 运行 `npm run dev`，打开登录页，使用临时密码登录后立即设置新密码。对外部署使用 HTTPS，同源代理 `/api` 时保留原始 `Host`，并设置 `COOKIE_SECURE=true`。远程 PostgreSQL 连接应验证数据库服务器证书。
+
+## 单服务器文件持久化
+
+部署时将以下路径设到应用发布目录之外的持久磁盘，运行后端服务的账号须有读写权限。容器部署时将该磁盘目录挂载到容器中。
+
+```sh
+DATA_FILE=/srv/yuanwanghechu/workspace/state.json
+FILE_STORAGE_DIR=/srv/yuanwanghechu/files
+```
+
+- 新上传的 CSV、BPA、CIME 和成功完成年度核算的原始 XLSX、NDJSON 保存到 `FILE_STORAGE_DIR`。数据库登记文件名、归属、字节数和 SHA-256，核算记录同时关联原始输入。省略 `FILE_STORAGE_DIR` 时使用 `DATA_FILE` 同级的 `uploads` 目录。
+- 新文件通过 Go API 授权下载。上传者和管理员可下载原始文件，其他账号按角色查看共享的评估结果。核算结果页面仅对有下载权限的用户显示原始输入入口。
+- 已有通用上传使用原有编号和访问范围。可将旧 `uploads` 里的文件复制到新目录，也可保留在原 `DATA_FILE` 同级的 `uploads` 目录。迁移部署时同时带上原 `state.json`。管理员可加载原共享草稿，再按账号保存。
+- 备份和恢复时将 PostgreSQL、`DATA_FILE` 和所有在用的文件目录作为同一恢复点处理。可暂停应用写入后生成备份，将备份保存到其他机器，并验证恢复后可从核算结果下载原始输入。
+
+## 账号权限
+
+| 角色 | 平台能力 |
+| --- | --- |
+| 管理员 | 管理账号、配置和提交仿真任务、查看运行与评估结果 |
+| 研究人员 | 配置和提交仿真任务、查看运行与评估结果 |
+| 只读用户 | 查看场景、状态、任务概况、评估结果和报告 |
+
+由管理员创建、编辑、启停、删除账号或重置临时密码。首次登录和重置后强制修改密码，账号停用、删除、角色变更和重置密码时撤销旧会话。会话使用 12 小时有效的 HttpOnly Cookie。审计表 `auth_audit_log` 保留成功登录、退出、改密和管理操作。
+
+除健康检查、登录和退出外，Go API 均要求有效会话。命令行调用先向 `POST /api/auth/login` 提交 `{"username":"…","password":"…"}`，保存响应 Cookie 并随业务请求发送。模型写入接口应使用已修改初始密码的研究人员或管理员账号。
+
+- `POST /api/auth/login`、`POST /api/auth/logout`、`GET /api/auth/session`、`POST /api/auth/password`
+- `GET|POST /api/users`、`PATCH|DELETE /api/users/{id}`，仅限管理员
+
+从 `backend/` 运行 `go test ./...`。要同时验证 PostgreSQL 端到端流程，将 `ACCOUNT_TEST_DATABASE_URL` 指向允许创建临时 schema 的测试库。设置 `EFFICACY_TEST_WORKBOOK` 为项目核算工作簿的绝对路径，并通过 `TOPIC1_DIR` 指定仿真目录，可同时验证真实工作簿上传和归档。
 
 Package layout:
 
 - `cmd/server`: process entry point and configuration.
 - `internal/router`: HTTP routes, request validation and response handling.
 - `internal/model`: request, result and persisted data structures.
-- `internal/store`: JSON file load/save.
+- `internal/store`: JSON workspace state, PostgreSQL file and draft records, and durable file storage.
+- `internal/auth`: PostgreSQL account storage, passwords, sessions and auditing.
 - `internal/game`: pure-strategy solver and best-response trajectory.
 - `internal/middleware`: request logging and panic recovery.
 
@@ -44,10 +93,4 @@ Endpoints:
 The separate manual-payoff game request contains `actors` plus `before` and `after` arrays of
 `{outside, inside, synergy}`. It returns pure-strategy equilibria and the
 post-policy sequential best-response trajectory. Policy parameters are stored
-as provided; they are **not** automatically mapped to game payoffs. There is
-no production authentication or simulation scheduler yet. Annual efficacy scoring uses submitted annual data.
-The default localhost bind is intended for local development only. Custom
-scenes, manual status, drafts and queued task records are persisted; no worker
-advances tasks automatically. The frontend's preset metrics and report
-templates are still static examples, not service-generated results. User
-management remains frontend-only as requested; no authentication is enforced.
+as provided; policy-to-payoff mapping uses the separate market model. Annual efficacy scoring uses submitted annual data. Custom scenes, manual status, drafts and queued task records are persisted. Task advancement awaits the simulation scheduler. The frontend uses static examples for preset metrics and report templates.

@@ -23,7 +23,6 @@ type Draft = {
   conditions: string[]; reuse: boolean; files: string[]; uploads: UploadedFile[]
 }
 const defaultValues = Object.fromEntries(tools.map((tool) => [tool.key, 0])) as Record<ToolKey, number>
-const storageKey = 'yuanwanghechu-setup-draft-v1'
 
 export function SimulationSetupPage() {
   const { customScenes, sceneStatusOverrides, isSceneStatusBusy, setSceneStatusOverride, backendTasks } = useOutletContext<PrototypeContext>()
@@ -60,7 +59,7 @@ export function SimulationSetupPage() {
     } catch { messageApi.error('文件上传失败，请检查格式与大小') }
   }
   const save = async () => {
-    try { await api.saveSetupDraft(draft); localStorage.setItem(storageKey, JSON.stringify(draft)); messageApi.success('配置草稿已保存到后端') }
+    try { await api.saveSetupDraft(draft); messageApi.success('个人配置草稿已保存') }
     catch { messageApi.error('无法保存配置草稿到后端') }
   }
   const load = async () => {

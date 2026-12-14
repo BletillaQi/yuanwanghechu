@@ -21,7 +21,7 @@ func TestMarketSchemeHistory(t *testing.T) {
 	}
 	t.Setenv("TOPIC2_DIR", dir)
 	path := filepath.Join(t.TempDir(), "state.json")
-	h, err := New(path)
+	h, err := newWorkspace(path, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -47,7 +47,7 @@ func TestMarketSchemeHistory(t *testing.T) {
 	}
 	call("POST", runs, `{"name":"无效方案","source":"手动配置","tools":["未知"],"values":{}}`, 422)
 	call("PUT", contextPath, `{"name":"其他日","scene":{"seed":42}}`, 200)
-	h, err = New(path)
+	h, err = newWorkspace(path, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -83,7 +83,7 @@ func TestMarketSchemeHistory(t *testing.T) {
 	if err = os.WriteFile(path, raw, 0600); err != nil {
 		t.Fatal(err)
 	}
-	h, err = New(path)
+	h, err = newWorkspace(path, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
