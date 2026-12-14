@@ -52,6 +52,7 @@ func main() {
 	// The Python workers inherit this process's environment.
 	_ = os.Unsetenv("BOOTSTRAP_ADMIN_PASSWORD")
 	_ = os.Unsetenv("DATABASE_URL")
+	_ = os.Unsetenv("PGPASSWORD")
 	if err != nil {
 		cancel()
 		log.Fatal(err)

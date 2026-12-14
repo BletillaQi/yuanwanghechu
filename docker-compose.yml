@@ -1,0 +1,68 @@
+name: yuanwanghechu
+
+services:
+  postgres:
+    image: postgres:17-bookworm
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: platform
+      POSTGRES_DB: platform
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}"
+    volumes:
+      - pg-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "platform", "-d", "platform"]
+      interval: 3s
+      timeout: 3s
+      retries: 25
+
+  backend:
+    build:
+      context: .
+      dockerfile: deploy/Dockerfile
+      target: backend
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+        restart: true
+    environment:
+      ADDR: "0.0.0.0:8080"
+      DATABASE_URL: "postgresql://platform@postgres:5432/platform?sslmode=disable"
+      PGPASSWORD: "${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}"
+      DATA_FILE: /data/state.json
+      FILE_STORAGE_DIR: /data/uploads
+      COOKIE_SECURE: "${COOKIE_SECURE:-false}"
+      BOOTSTRAP_ADMIN_USERNAME: "${BOOTSTRAP_ADMIN_USERNAME:-admin}"
+      BOOTSTRAP_ADMIN_PASSWORD: "${BOOTSTRAP_ADMIN_PASSWORD:-}"
+    volumes:
+      - workspace-data:/data
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8080/api/health', timeout=3).close()"]
+      interval: 3s
+      timeout: 4s
+      retries: 30
+
+  web:
+    build:
+      context: .
+      dockerfile: deploy/Dockerfile
+      target: web
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+        restart: true
+    ports:
+      - target: 80
+        published: "${WEB_PORT:-8080}"
+        host_ip: "${WEB_BIND:-127.0.0.1}"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/api/health"]
+      interval: 3s
+      timeout: 4s
+      retries: 15
+
+volumes:
+  pg-data:
+  workspace-data:

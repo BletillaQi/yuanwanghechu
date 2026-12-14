@@ -1,5 +1,7 @@
 # 源网荷储项目仿真平台
 
+服务器部署使用根目录的 `docker-compose.yml`。配置 `.env` 后运行 `docker compose up -d --build`，启动 PostgreSQL、后端和网页。[部署说明](deploy/README.md)
+
 ## 设计文档
 
 [前端平台概要设计](docs/FRONTEND_OVERVIEW_DESIGN.md)包含四个课题的模块框架图、子模块职责、主要业务数据流和前端模块间接口。
