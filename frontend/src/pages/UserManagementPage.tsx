@@ -1,5 +1,5 @@
 import { Alert, Button, Form, Input, Modal, Popconfirm, Popover, Select, Space, Switch, Table, Tag, message } from 'antd'
-import { Check, Info, Pencil, Plus, Search, Trash2 } from 'lucide-react'
+import { Check, Info, Pencil, Search, Trash2 } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
 import { displayNameRules, passwordRules, roleLabels, useAccount, usernameRules } from '../access'
 import { api, ApiError, type Account, type AccountInput, type AccountRole } from '../api'
@@ -12,7 +12,7 @@ const roleDescriptions = {
   admin: '管理用户、创建场景、运行推演和查看自己的报告',
   researcher: '创建场景、运行推演和查看自己的报告',
 }
-type UserFormValues = Omit<AccountInput, 'role'> & { role?: AccountRole }
+type UserFormValues = Omit<AccountInput, 'role'>
 
 function renderRoleLabel({ value, label }: { value: unknown; label?: ReactNode }) {
   return value === 'admin' || value === 'researcher' ? <AccountRoleBadge role={value} /> : label
@@ -37,7 +37,6 @@ export function UserManagementPage({ onAccountUpdated }: { onAccountUpdated: (ac
   const [loadError, setLoadError] = useState('')
   const [loadAttempt, setLoadAttempt] = useState(0)
   const [form] = Form.useForm<UserFormValues>()
-  const selectedRole = Form.useWatch('role', form)
   const [messageApi, contextHolder] = message.useMessage()
 
   useEffect(() => {
@@ -58,10 +57,10 @@ export function UserManagementPage({ onAccountUpdated }: { onAccountUpdated: (ac
     setLoadAttempt((attempt) => attempt + 1)
   }
 
-  function openEditor(account: Account | null) {
+  function openEditor(account: Account) {
     setEditing(account)
     form.resetFields()
-    if (account) form.setFieldsValue({ username: account.username, displayName: account.displayName })
+    form.setFieldsValue({ username: account.username, displayName: account.displayName })
     setModalOpen(true)
   }
 
@@ -70,19 +69,15 @@ export function UserManagementPage({ onAccountUpdated }: { onAccountUpdated: (ac
     if (account.id === currentAccount?.id) onAccountUpdated(account)
   }
 
-  async function saveAccount({ username, displayName, password, role }: UserFormValues) {
+  async function saveAccount({ username, displayName, password }: UserFormValues) {
+    if (!editing) return
     setSaving(true)
     try {
       const input = { username: username.trim(), displayName: displayName.trim(), password }
-      if (editing) replaceAccount(await api.updateUser(editing.id, input))
-      else {
-        if (!role) return
-        const account = await api.createUser({ ...input, role })
-        setAccounts((items) => [...items, account])
-      }
+      replaceAccount(await api.updateUser(editing.id, input))
       form.resetFields()
       setModalOpen(false)
-      messageApi.success(editing ? '用户已更新' : '用户已添加')
+      messageApi.success('用户已更新')
     } catch (error) {
       if (error instanceof ApiError && error.status === 409) form.setFields([{ name: 'username', errors: [error.message] }])
       else messageApi.error(errorMessage(error))
@@ -127,9 +122,7 @@ export function UserManagementPage({ onAccountUpdated }: { onAccountUpdated: (ac
   return (
     <div className="page-stack access-page">
       {contextHolder}
-      <div className="access-heading"><div><span>系统管理 / 账号与角色</span><h2>用户管理</h2></div>
-        <Button type="primary" icon={<Plus size={16} />} disabled={loading || saving || !!loadError} onClick={() => openEditor(null)}>新增用户</Button>
-      </div>
+      <div className="access-heading"><div><span>系统管理 / 账号与角色</span><h2>用户管理</h2></div></div>
       <section className="access-section" aria-label="用户列表">
         <div className="access-toolbar"><div><h3>用户列表</h3><span>共 {accounts.length} 个用户{pendingCount > 0 && ` · 待审核 ${pendingCount} 个`}</span></div>
           <Input prefix={<Search size={16} />} placeholder="搜索账号、姓名、角色或待审核" allowClear value={query} onChange={(event) => setQuery(event.target.value)} />
@@ -168,23 +161,17 @@ export function UserManagementPage({ onAccountUpdated }: { onAccountUpdated: (ac
             </Space> },
           ]} />}
       </section>
-      <Modal title={editing ? '编辑用户' : '新增用户'} open={modalOpen} onCancel={() => { if (!saving) { form.resetFields(); setModalOpen(false) } }}
+      <Modal title="编辑用户" open={modalOpen} onCancel={() => { if (!saving) { form.resetFields(); setModalOpen(false) } }}
         onOk={() => form.submit()} okText="保存" cancelText="取消" forceRender confirmLoading={saving}>
-        <Form<UserFormValues> form={form} layout="vertical" initialValues={{ role: 'researcher' }}
-          onFinish={(values) => void saveAccount(values)} requiredMark={false} disabled={saving}>
+        <Form<UserFormValues> form={form} layout="vertical" onFinish={saveAccount} requiredMark={false} disabled={saving}>
           <Form.Item label="账号" name="username" rules={usernameRules}>
             <Input maxLength={32} placeholder="例如 researcher01" autoComplete="off" />
           </Form.Item>
           <Form.Item label="姓名" name="displayName" rules={displayNameRules}>
             <Input maxLength={32} placeholder="输入显示名称" />
           </Form.Item>
-          {!editing && <Form.Item label="角色" name="role" rules={[{ required: true, message: '请选择角色' }]}
-            extra={selectedRole ? roleDescriptions[selectedRole] : undefined}>
-            <Select<AccountRole, RoleOption> options={roleOptions} labelRender={renderRoleLabel} optionRender={renderRoleOption}
-              menuItemSelectedIcon={roleSelectedIcon} />
-          </Form.Item>}
-          {!editingSelf && <Form.Item label={editing ? '重置临时密码' : '临时密码'} name="password" preserve={false}
-            rules={editing ? passwordRules.slice(1) : passwordRules} extra={editing ? '留空可保留当前密码。重置后，用户须在下次登录时修改密码。' : '用户首次登录时须修改密码。'}>
+          {!editingSelf && <Form.Item label="重置临时密码" name="password" preserve={false}
+            rules={passwordRules.slice(1)} extra="留空可保留当前密码。重置后，用户须在下次登录时修改密码。">
             <Input.Password autoComplete="new-password" placeholder="至少 15 个字符" />
           </Form.Item>}
         </Form>

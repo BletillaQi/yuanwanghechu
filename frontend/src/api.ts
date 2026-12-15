@@ -81,9 +81,6 @@ export const api = {
     method: 'POST', body: JSON.stringify({ currentPassword, newPassword }),
   }, true).then(normalizeAccount),
   users: (signal?: AbortSignal) => request<AccountResponse[]>('/api/users', { signal }, true).then(users => users.map(normalizeAccount)),
-  createUser: (input: AccountInput) => request<AccountResponse>('/api/users', {
-    method: 'POST', body: JSON.stringify(input),
-  }, true).then(normalizeAccount),
   updateUser: (id: number, input: Partial<AccountInput> & { active?: boolean }) =>
     request<AccountResponse>('/api/users/' + id, { method: 'PATCH', body: JSON.stringify(input) }, true).then(normalizeAccount),
   deleteUser: (id: number) => request<void>('/api/users/' + id, { method: 'DELETE' }, true),
