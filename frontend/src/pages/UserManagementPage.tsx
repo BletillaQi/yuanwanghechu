@@ -1,5 +1,5 @@
 import { Alert, Button, Form, Input, Modal, Popconfirm, Select, Space, Switch, Table, Tag, message } from 'antd'
-import { Pencil, Plus, Search, Trash2 } from 'lucide-react'
+import { Check, Pencil, Plus, Search, Trash2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { displayNameRules, passwordRules, roleLabels, useAccount, usernameRules } from '../access'
 import { api, ApiError, type Account, type AccountInput, type AccountRole } from '../api'
@@ -117,16 +117,14 @@ export function UserManagementPage({ onAccountUpdated }: { onAccountUpdated: (ac
             { title: '账号', dataIndex: 'username', key: 'username', render: (value: string) => <strong>{value}</strong> },
             { title: '姓名', dataIndex: 'displayName', key: 'displayName' },
             { title: '角色', dataIndex: 'role', key: 'role', render: (role: AccountRole) => <Tag color={role === 'admin' ? 'cyan' : role === 'researcher' ? 'blue' : 'default'}>{roleLabels[role]}</Tag> },
-            { title: '状态', key: 'active', render: (_, account) => account.pendingApproval ? <Space size="small">
-              <Tag color="gold">待审核</Tag>
-              <Popconfirm title="通过此注册申请？" description="用户将按当前角色获得登录权限。"
-                onConfirm={() => setActive(account, true)} okText="通过" cancelText="取消">
-                <Button type="link" size="small" disabled={saving}>通过并启用</Button>
-              </Popconfirm>
-            </Space> : <Switch size="small" checked={account.active}
+            { title: '状态', key: 'active', render: (_, account) => account.pendingApproval ? <Tag color="warning">待审核</Tag> : <Switch size="small" checked={account.active}
               aria-label={'启用账号 ' + account.username} disabled={saving || account.id === currentAccount?.id}
               checkedChildren="启用" unCheckedChildren="停用" onChange={(active) => void setActive(account, active)} /> },
             { title: '操作', key: 'actions', render: (_, account) => <Space size="small">
+              {account.pendingApproval && <Popconfirm title="通过此注册申请？" description="用户将按当前角色获得登录权限。"
+                onConfirm={() => setActive(account, true)} okText="通过" cancelText="取消">
+                <Button type="text" size="small" disabled={saving} icon={<Check size={15} aria-hidden="true" />}>通过并启用</Button>
+              </Popconfirm>}
               <Button type="text" size="small" disabled={saving} aria-label={'编辑' + account.username} icon={<Pencil size={15} />} onClick={() => openEditor(account)} />
               <Popconfirm title="确定删除此用户？" description="该账号的登录会话将失效。" okText="删除" cancelText="取消"
                 disabled={account.id === currentAccount?.id || saving} onConfirm={() => deleteAccount(account.id)}>
