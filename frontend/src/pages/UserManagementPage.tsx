@@ -1,7 +1,7 @@
 import { Alert, Button, Form, Input, Modal, Popconfirm, Select, Space, Switch, Table, Tag, message } from 'antd'
 import { Check, Pencil, Plus, Search, Trash2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { displayNameRules, passwordRules, roleLabels, useAccount, usernameRules } from '../access'
+import { displayNameRules, passwordRules, roleColors, roleLabels, useAccount, usernameRules } from '../access'
 import { api, ApiError, type Account, type AccountInput, type AccountRole } from '../api'
 
 const roleOptions = Object.entries(roleLabels).map(([value, label]) => ({ value, label }))
@@ -116,7 +116,7 @@ export function UserManagementPage({ onAccountUpdated }: { onAccountUpdated: (ac
           <Table<Account> rowKey="id" dataSource={visibleAccounts} loading={loading} pagination={{ pageSize: 10, hideOnSinglePage: true }} scroll={{ x: 730 }} columns={[
             { title: '账号', dataIndex: 'username', key: 'username', render: (value: string) => <strong>{value}</strong> },
             { title: '姓名', dataIndex: 'displayName', key: 'displayName' },
-            { title: '角色', dataIndex: 'role', key: 'role', render: (role: AccountRole) => <Tag color={role === 'admin' ? 'cyan' : role === 'researcher' ? 'blue' : 'default'}>{roleLabels[role]}</Tag> },
+            { title: '角色', dataIndex: 'role', key: 'role', render: (role: AccountRole) => <Tag color={roleColors[role]}>{roleLabels[role]}</Tag> },
             { title: '状态', key: 'active', render: (_, account) => account.pendingApproval ? <Tag color="warning">待审核</Tag> : <Switch size="small" checked={account.active}
               aria-label={'启用账号 ' + account.username} disabled={saving || account.id === currentAccount?.id}
               checkedChildren="启用" unCheckedChildren="停用" onChange={(active) => void setActive(account, active)} /> },

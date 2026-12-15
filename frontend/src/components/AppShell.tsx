@@ -1,7 +1,7 @@
 import { Button, Dropdown, Form, Input, Modal, message } from 'antd'
-import { ChevronDown, FileSpreadsheet, FileText, LayoutDashboard, Plus, Settings2, UserRound, Waves } from 'lucide-react'
+import { ChevronDown, FileSpreadsheet, FileText, LayoutDashboard, LogOut, Plus, Settings2, UserRound, UsersRound, Waves } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
+import { NavLink, Outlet, useLocation, useMatch, useNavigate } from 'react-router-dom'
 import { SceneStatusControl } from './SceneStatusControl'
 import { scenarios } from '../data'
 import { inspectCsv, type CustomScene, type PrototypeContext } from '../prototypeScenes'
@@ -16,7 +16,7 @@ type CsvPreview = ReturnType<typeof inspectCsv> & { fileName: string }
 const utilityTitles: Record<string, string> = {
   '/new': '新建仿真任务', '/running': '运行监控',
   '/evaluation': '方案评估', '/reports': '报告中心', '/users': '用户管理',
-  '/models': '模型总控',
+  '/models': '模型总控', '/account': '我的账号',
 }
 
 export function AppShell({ account, onLogout }: { account: Account; onLogout: () => Promise<void> }) {
@@ -34,6 +34,7 @@ export function AppShell({ account, onLogout }: { account: Account; onLogout: ()
   const [messageApi, contextHolder] = message.useMessage()
   const [loggingOut, setLoggingOut] = useState(false)
   const canEdit = account.role !== 'viewer'
+  const isAccountPage = useMatch('/account') !== null
   const routeSceneId = location.pathname.match(/^\/scenes\/([^/]+)\//)?.[1]
   const sceneId = routeSceneId ?? activeSceneId
   const activeScene = [...scenarios, ...customScenes].find((item) => item.id === sceneId)
@@ -127,20 +128,23 @@ export function AppShell({ account, onLogout }: { account: Account; onLogout: ()
           <div className="topbar-actions">
             <span className="topbar-user" title={roleLabels[account.role]}><span className="topbar-user-dot" />{account.displayName}</span>
             <Dropdown menu={{ items: [
-              canEdit ? { key: 'new', icon: <Plus size={15} />, label: '新建仿真任务', onClick: () => navigate('/new', { state: { sceneId } }) } : null,
-              { key: 'evaluation', icon: <LayoutDashboard size={15} />, label: '方案评估', onClick: () => navigate('/evaluation') },
-              { key: 'reports', icon: <FileText size={15} />, label: '报告中心', onClick: () => navigate('/reports') },
-              canEdit ? { key: 'models', icon: <Settings2 size={15} />, label: '模型总控', onClick: () => navigate('/models') } : null,
-              account.role === 'admin' ? { key: 'users', label: '用户管理', onClick: () => navigate('/users') } : null,
-              { key: 'password', label: '修改密码', onClick: () => navigate('/change-password', { state: { from: location.pathname + location.search + location.hash } }) },
-              { key: 'exit', label: '退出登录', disabled: loggingOut, onClick: () => void exit() },
+              { key: 'account', icon: <UserRound size={15} aria-hidden="true" />, label: '我的账号', onClick: () => navigate('/account') },
+              { type: 'divider' },
+              canEdit ? { key: 'new', icon: <Plus size={15} aria-hidden="true" />, label: '新建仿真任务', onClick: () => navigate('/new', { state: { sceneId } }) } : null,
+              { key: 'evaluation', icon: <LayoutDashboard size={15} aria-hidden="true" />, label: '方案评估', onClick: () => navigate('/evaluation') },
+              { key: 'reports', icon: <FileText size={15} aria-hidden="true" />, label: '报告中心', onClick: () => navigate('/reports') },
+              canEdit ? { type: 'divider' } : null,
+              canEdit ? { key: 'models', icon: <Settings2 size={15} aria-hidden="true" />, label: '模型总控', onClick: () => navigate('/models') } : null,
+              account.role === 'admin' ? { key: 'users', icon: <UsersRound size={15} aria-hidden="true" />, label: '用户管理', onClick: () => navigate('/users') } : null,
+              { type: 'divider' },
+              { key: 'exit', icon: <LogOut size={15} aria-hidden="true" />, label: '退出登录', disabled: loggingOut, onClick: () => void exit() },
             ] }} placement="bottomRight">
               <Button className="account-button" icon={<UserRound size={18} />} aria-label="账户和工具菜单"><ChevronDown size={15} /></Button>
             </Dropdown>
           </div>
         </header>
         <main className="content-area scene-content">
-          {!routeSceneId && <div className="utility-heading"><div><span>当前场景 · {activeScene?.shortName ?? '场景'}</span><h1>{utilityTitles[location.pathname] ?? '场景工作台'}</h1></div><Button onClick={() => navigate('/scenes/' + sceneId + '/data')}>返回场景</Button></div>}
+          {!routeSceneId && <div className="utility-heading"><div>{!isAccountPage && <span>当前场景 · {activeScene?.shortName ?? '场景'}</span>}<h1>{utilityTitles[isAccountPage ? '/account' : location.pathname] ?? '场景工作台'}</h1></div><Button onClick={() => navigate('/scenes/' + sceneId + '/data')}>返回场景</Button></div>}
           <Outlet context={context} />
         </main>
       </div>

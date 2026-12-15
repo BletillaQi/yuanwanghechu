@@ -12,7 +12,11 @@
 .login-heading p { margin: 0; color: #73818d; font-size: 13px; }
 .login-panel .ant-form-item { margin-bottom: 18px; }
 .login-actions { display: grid; gap: 12px; margin-top: 12px; }
-.password-actions { margin-top: 16px; text-align: center; }
+.account-page { grid-template-columns: minmax(0, 320px) minmax(0, 520px); align-items: start; }
+.account-panel-title { margin: 0 0 16px; font-size: 16px; }
+.account-profile .ant-descriptions-item-content { overflow-wrap: anywhere; }
+.temporary-password-page { max-width: 572px; margin: 76px auto 0; }
+.temporary-password-notice { margin-bottom: 20px; }
 .session-loading { min-height: 100vh; display: grid; place-items: center; }
 .access-page { max-width: 1320px; }
 .access-heading, .access-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
@@ -30,6 +34,10 @@
 .role-rows strong { margin-bottom: 5px; font-size: 13px; }
 .role-rows span, .modal-note { color: #778590; font-size: 12px; line-height: 1.5; }
 .modal-note { margin: 0; }
+@media (max-width: 760px) {
+  .account-page { grid-template-columns: minmax(0, 1fr); }
+  .temporary-password-page { margin-top: 65px; }
+}
 @media (max-width: 720px) {
   .login-panel { padding: 24px 20px; }
   .access-page { padding-bottom: 80px; }

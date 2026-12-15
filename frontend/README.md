@@ -33,7 +33,9 @@
 - /running：任务阶段、博弈、批量实验与日志的待接入视图。
 - /evaluation：八维口径、方案比选、敏感性与调控路径视图。
 - /reports：六份试点报告及路径报告的待生成槽位。
-- /login、/register、/change-password：账号登录、提交注册申请和修改密码。
+- /login、/register：账号登录和提交注册申请。
+- /account：查看个人账号信息和修改密码。
+- /change-password：使用临时密码登录后的必改密码页面。
 - /users：管理员用户管理，可在此审核并启用新注册账号。
 - /models：模型总控。
 

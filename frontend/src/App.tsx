@@ -1,12 +1,13 @@
-import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
+import { Navigate, Route, Routes, useLocation, useMatch, useNavigate } from 'react-router-dom'
 import { Spin } from 'antd'
 import { useEffect, useState } from 'react'
 import { AccountContext } from './access'
 import { api, ApiError, sessionExpiredEvent, type Account } from './api'
 import { AppShell } from './components/AppShell'
+import { AccountPage } from './pages/AccountPage'
 import { EvaluationResultsPage } from './pages/EvaluationResultsPage'
 import { LoginPage } from './pages/LoginPage'
-import { ChangePasswordPage } from './pages/ChangePasswordPage'
+import { TemporaryPasswordPage } from './pages/TemporaryPasswordPage'
 import { ModelControlPage } from './pages/ModelControlPage'
 import { SimulationSetupPage } from './pages/SimulationSetupPage'
 import { ReportCenterPage } from './pages/ReportCenterPage'
@@ -21,9 +22,11 @@ function App() {
   const location = useLocation()
   const navigate = useNavigate()
   const requestedPath = location.state?.from
-  const returnPath = typeof requestedPath === 'string' && requestedPath.startsWith('/') &&
-    !requestedPath.startsWith('//') && !requestedPath.includes('\\') ? requestedPath : '/'
+  const requestedReturnPath = typeof requestedPath === 'string' && requestedPath.startsWith('/') &&
+    !requestedPath.startsWith('//') && !requestedPath.includes('\\') ? requestedPath : undefined
+  const returnPath = requestedReturnPath ?? '/'
   const currentPath = location.pathname + location.search + location.hash
+  const isPasswordSetup = useMatch('/change-password') !== null
 
   useEffect(() => {
     const controller = new AbortController()
@@ -56,12 +59,12 @@ function App() {
     if (location.pathname === '/register') return <RegisterPage />
     return location.pathname === '/login'
       ? <LoginPage onLogin={onLogin} sessionError={sessionError} />
-      : <Navigate to="/login" state={{ from: location.pathname === '/change-password' ? returnPath : currentPath }} replace />
-  }
-  if (location.pathname === '/change-password') {
-    return <ChangePasswordPage account={account} onChanged={(user) => { setAccount(user); navigate(returnPath, { replace: true }) }} onLogout={logout} />
+      : <Navigate to="/login" state={{ from: isPasswordSetup ? requestedReturnPath ?? '/account' : currentPath }} replace />
   }
   if (account.mustChangePassword) {
+    if (isPasswordSetup) {
+      return <TemporaryPasswordPage onChanged={setAccount} onLogout={logout} />
+    }
     return <Navigate to="/change-password" replace state={{ from: location.pathname === '/login' ? returnPath : currentPath }} />
   }
 
@@ -70,8 +73,10 @@ function App() {
     <Routes>
       <Route path="login" element={<Navigate to={returnPath} replace />} />
       <Route path="register" element={<Navigate to="/" replace />} />
+      <Route path="change-password" element={<Navigate to={requestedReturnPath ?? '/account'} replace />} />
       <Route element={<AppShell account={account} onLogout={logout} />}>
         <Route index element={<Navigate to="/scenes/offshore/data" replace />} />
+        <Route path="account" element={<AccountPage account={account} onAccountUpdated={setAccount} />} />
         <Route path="scenes/vpp/data-configuration" element={<Navigate to="/scenes/vpp/policy#scene-config" replace />} />
         <Route path="scenes/:sceneId/:section" element={<SceneWorkspacePage />} />
         <Route path="new" element={canEdit ? <SimulationSetupPage /> : <Navigate to="/" replace />} />
