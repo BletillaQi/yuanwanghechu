@@ -19,12 +19,3 @@ export const scenarios: Scenario[] = [
   { id: 'vpp', shortName: '厦门虚拟电厂', name: '虚拟电厂协同调控', location: '厦门', description: '可调节资源聚合、预测和需求响应优化', icon: Building2, accent: '#d68b22' },
   { id: 'carbon', shortName: '电碳市场协同', name: '电碳市场协同', location: '江阴 / 厦门 / 湄洲岛', description: '电碳因子追踪及碳价电价传导分析', icon: Factory, accent: '#3d8b63' },
 ]
-
-export const reportItems = [
-  { id: 'RPT-001', name: '长乐海上风电政策组合比选报告', scene: '长乐海上风电送出区', status: '待生成', updated: '--' },
-  { id: 'RPT-002', name: '湄洲岛能源自平衡政策组合比选报告', scene: '湄洲岛', status: '待生成', updated: '--' },
-  { id: 'RPT-003', name: '台山岛能源自平衡政策组合比选报告', scene: '台山岛', status: '待生成', updated: '--' },
-  { id: 'RPT-004', name: '泰宁配网治理政策组合比选报告', scene: '泰宁配网示范区', status: '待生成', updated: '--' },
-  { id: 'RPT-005', name: '厦门虚拟电厂激励政策组合比选报告', scene: '厦门虚拟电厂聚合区', status: '待生成', updated: '--' },
-  { id: 'RPT-006', name: '电碳市场协同政策组合比选报告', scene: '江阴 / 厦门 / 湄洲岛', status: '待生成', updated: '--' },
-]

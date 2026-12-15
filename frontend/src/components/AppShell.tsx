@@ -33,7 +33,6 @@ export function AppShell({ account, onLogout }: { account: Account; onLogout: ()
   const [sceneForm] = Form.useForm<SceneForm>()
   const [messageApi, contextHolder] = message.useMessage()
   const [loggingOut, setLoggingOut] = useState(false)
-  const canEdit = account.role !== 'viewer'
   const isAccountPage = useMatch('/account') !== null
   const routeSceneId = location.pathname.match(/^\/scenes\/([^/]+)\//)?.[1]
   const sceneId = routeSceneId ?? activeSceneId
@@ -116,10 +115,10 @@ export function AppShell({ account, onLogout }: { account: Account; onLogout: ()
             const Icon = 'icon' in scene ? scene.icon : FileSpreadsheet
             return <div key={scene.id} className={'scene-nav-item' + (routeSceneId === scene.id ? ' active' : '')}>
               <NavLink to={'/scenes/' + scene.id + '/data'} onClick={() => setActiveSceneId(scene.id)}><Icon size={18} /><span>{scene.shortName}</span></NavLink>
-              <SceneStatusControl sceneId={scene.id} sceneName={scene.shortName} overrides={sceneStatusOverrides} tasks={backendTasks} readOnly={!canEdit} disabled={isSceneStatusBusy(scene.id)} onChange={setSceneStatusOverride} />
+              <SceneStatusControl sceneId={scene.id} sceneName={scene.shortName} overrides={sceneStatusOverrides} tasks={backendTasks} disabled={isSceneStatusBusy(scene.id)} onChange={setSceneStatusOverride} />
             </div>
           })}
-          {canEdit && <Button className="create-scene-link" type="dashed" icon={<Plus size={16} />} onClick={openCreateScene}>自定义场景</Button>}
+          <Button className="create-scene-link" type="dashed" icon={<Plus size={16} />} onClick={openCreateScene}>自定义场景</Button>
         </nav>
       </aside>
       <div className="main-shell">
@@ -130,11 +129,11 @@ export function AppShell({ account, onLogout }: { account: Account; onLogout: ()
             <Dropdown menu={{ items: [
               { key: 'account', icon: <UserRound size={15} aria-hidden="true" />, label: '我的账号', onClick: () => navigate('/account') },
               { type: 'divider' },
-              canEdit ? { key: 'new', icon: <Plus size={15} aria-hidden="true" />, label: '新建仿真任务', onClick: () => navigate('/new', { state: { sceneId } }) } : null,
+              { key: 'new', icon: <Plus size={15} aria-hidden="true" />, label: '新建仿真任务', onClick: () => navigate('/new', { state: { sceneId } }) },
               { key: 'evaluation', icon: <LayoutDashboard size={15} aria-hidden="true" />, label: '方案评估', onClick: () => navigate('/evaluation') },
               { key: 'reports', icon: <FileText size={15} aria-hidden="true" />, label: '报告中心', onClick: () => navigate('/reports') },
-              canEdit ? { type: 'divider' } : null,
-              canEdit ? { key: 'models', icon: <Settings2 size={15} aria-hidden="true" />, label: '模型总控', onClick: () => navigate('/models') } : null,
+              { type: 'divider' },
+              { key: 'models', icon: <Settings2 size={15} aria-hidden="true" />, label: '模型总控', onClick: () => navigate('/models') },
               account.role === 'admin' ? { key: 'users', icon: <UsersRound size={15} aria-hidden="true" />, label: '用户管理', onClick: () => navigate('/users') } : null,
               { type: 'divider' },
               { key: 'exit', icon: <LogOut size={15} aria-hidden="true" />, label: '退出登录', disabled: loggingOut, onClick: () => void exit() },

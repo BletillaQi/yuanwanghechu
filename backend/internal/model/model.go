@@ -75,7 +75,8 @@ type MarketRunInfo struct {
 }
 type MarketRun struct {
 	MarketRunInfo
-	Detail json.RawMessage `json:"detail"`
+	Detail  json.RawMessage `json:"detail"`
+	OwnerID int64           `json:"ownerId,omitempty"`
 }
 type EfficacyResult struct {
 	SceneID        string            `json:"sceneId"`

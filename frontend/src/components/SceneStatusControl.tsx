@@ -8,21 +8,14 @@ interface SceneStatusControlProps {
   sceneName: string
   overrides: SceneStatusOverrides
   disabled: boolean
-  readOnly?: boolean
   tasks?: Task[]
   onChange: (sceneId: string, status: SceneStatus | null) => void
 }
 
-export function SceneStatusControl({ sceneId, sceneName, overrides, tasks, disabled, readOnly, onChange }: SceneStatusControlProps) {
+export function SceneStatusControl({ sceneId, sceneName, overrides, tasks, disabled, onChange }: SceneStatusControlProps) {
   const automatic = automaticSceneStatus(sceneId, tasks)
   const manual = overrides[sceneId]
   const status = manual ?? automatic
-  if (readOnly) {
-    return <span className={'scene-status-control ' + (manual ? 'manual' : 'automatic')} data-status={status} aria-label={sceneName + '状态：' + status}>
-      <span className="scene-status-dot" aria-hidden="true" />{status}
-    </span>
-  }
-
   return <Dropdown disabled={disabled} trigger={['click']} menu={{
     selectable: true,
     selectedKeys: [manual ?? 'auto'],

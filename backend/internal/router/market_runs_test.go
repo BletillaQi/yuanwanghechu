@@ -1,6 +1,7 @@
 package router
 
 import (
+	"context"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
@@ -8,6 +9,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"yuanwanghechu/backend/internal/auth"
 	"yuanwanghechu/backend/internal/model"
 )
 
@@ -27,10 +30,12 @@ func TestMarketSchemeHistory(t *testing.T) {
 	}
 	const runs = "/api/scenes/vpp/policy-runs"
 	const contextPath = "/api/scenes/vpp/documents/market-context"
+	user := auth.User{ID: 1, Role: auth.Researcher}
 	call := func(method, route, body string, code int) []byte {
 		t.Helper()
 		resp := httptest.NewRecorder()
-		h.ServeHTTP(resp, httptest.NewRequest(method, route, strings.NewReader(body)))
+		req := httptest.NewRequest(method, route, strings.NewReader(body))
+		h.ServeHTTP(resp, req.WithContext(context.WithValue(req.Context(), accountKey{}, user)))
 		if resp.Code != code {
 			t.Fatalf("%s %s: %d %.240s", method, route, resp.Code, resp.Body.String())
 		}
@@ -59,6 +64,29 @@ func TestMarketSchemeHistory(t *testing.T) {
 	if err := json.Unmarshal(call("GET", runs+"/"+saved.ID, "", 200), &restored); err != nil || string(restored.Detail) != string(saved.Detail) {
 		t.Fatal("the saved run must survive a scene change and store reload", err)
 	}
+	if !strings.Contains(string(call("GET", "/api/reports", "", 200)), saved.ID) {
+		t.Fatal("the owner should receive a report after a successful run")
+	}
+	for _, other := range []auth.User{{ID: 2, Role: auth.Researcher}, {ID: 3, Role: auth.Admin}} {
+		user = other
+		if string(call("GET", "/api/reports", "", 200)) != "[]\n" || string(call("GET", runs, "", 200)) != "[]\n" {
+			t.Fatal("another account can see the owner's report or history")
+		}
+		call("GET", runs+"/"+saved.ID, "", 404)
+	}
+	user = auth.User{ID: 2, Role: auth.Researcher}
+	var peerRun model.MarketRun
+	if err := json.Unmarshal(call("POST", runs, body, 201), &peerRun); err != nil {
+		t.Fatal(err)
+	}
+	for ownerID, want := range map[int64]string{1: saved.ID, 2: peerRun.ID} {
+		user = auth.User{ID: ownerID, Role: auth.Researcher}
+		var reports []model.MarketRunInfo
+		if err := json.Unmarshal(call("GET", "/api/reports", "", 200), &reports); err != nil || len(reports) != 1 || reports[0].ID != want {
+			t.Fatalf("account %d must receive only its own report: %v", ownerID, err)
+		}
+	}
+	user = auth.User{ID: 3, Role: auth.Admin}
 	call("GET", runs+"/missing", "", http.StatusNotFound)
 	call("GET", "/api/scenes/offshore/policy-runs/"+saved.ID, "", http.StatusNotFound)
 	if string(call("GET", "/api/scenes/offshore/policy-runs", "", 200)) != "[]\n" {
@@ -76,6 +104,7 @@ func TestMarketSchemeHistory(t *testing.T) {
 		t.Fatal(err)
 	}
 	legacy.MarketRuns[0].SceneID = ""
+	legacy.MarketRuns[0].OwnerID = 0
 	raw, err = json.Marshal(legacy)
 	if err != nil {
 		t.Fatal(err)
@@ -90,6 +119,9 @@ func TestMarketSchemeHistory(t *testing.T) {
 	var migrated model.MarketRun
 	if err = json.Unmarshal(call("GET", runs+"/"+saved.ID, "", 200), &migrated); err != nil || migrated.SceneID != "vpp" {
 		t.Fatal("legacy VPP run must remain accessible", err)
+	}
+	if string(call("GET", "/api/reports", "", 200)) != "[]\n" {
+		t.Fatal("unowned legacy results must not appear as anyone's personal reports")
 	}
 	call("GET", "/api/scenes/carbon/policy-runs/"+saved.ID, "", 404)
 }

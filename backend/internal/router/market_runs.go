@@ -9,6 +9,8 @@ import (
 	"io"
 	"net/http"
 	"time"
+
+	"yuanwanghechu/backend/internal/auth"
 	"yuanwanghechu/backend/internal/model"
 )
 
@@ -22,28 +24,44 @@ func runSceneID(run model.MarketRunInfo) string {
 }
 
 func (s *Server) listMarketRuns(w http.ResponseWriter, r *http.Request) {
-	if !policyScenes[r.PathValue("id")] {
+	sceneID := r.PathValue("id")
+	if !policyScenes[sceneID] {
 		reject(w, 404, "当前场景尚未配置策略模型")
 		return
 	}
+	user := requestUser(r)
+	respond(w, 200, s.marketRunSummaries(user.ID, sceneID, user.Role == auth.Admin))
+}
+
+func (s *Server) getReports(w http.ResponseWriter, r *http.Request) {
+	respond(w, 200, s.marketRunSummaries(requestUser(r).ID, "", false))
+}
+
+func (s *Server) marketRunSummaries(ownerID int64, sceneID string, includeUnowned bool) []model.MarketRunInfo {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	runs := make([]model.MarketRunInfo, 0, len(s.data.MarketRuns))
+	runs := []model.MarketRunInfo{}
 	for i := len(s.data.MarketRuns) - 1; i >= 0; i-- {
-		info := s.data.MarketRuns[i].MarketRunInfo
+		run := s.data.MarketRuns[i]
+		if run.OwnerID != ownerID && !(includeUnowned && run.OwnerID == 0) {
+			continue
+		}
+		info := run.MarketRunInfo
 		info.SceneID = runSceneID(info)
-		if info.SceneID == r.PathValue("id") {
+		if sceneID == "" || info.SceneID == sceneID {
 			runs = append(runs, info)
 		}
 	}
-	respond(w, 200, runs)
+	return runs
 }
 
 func (s *Server) getMarketRun(w http.ResponseWriter, r *http.Request) {
+	user := requestUser(r)
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	for _, run := range s.data.MarketRuns {
-		if run.ID == r.PathValue("run") && runSceneID(run.MarketRunInfo) == r.PathValue("id") {
+		if run.ID == r.PathValue("run") && runSceneID(run.MarketRunInfo) == r.PathValue("id") &&
+			(run.OwnerID == user.ID || (run.OwnerID == 0 && user.Role == auth.Admin)) {
 			run.SceneID = runSceneID(run.MarketRunInfo)
 			respond(w, 200, run)
 			return
@@ -134,7 +152,7 @@ func (s *Server) runMarket(worker *topic2Worker) http.HandlerFunc {
 			SceneID: sceneID, ID: hex.EncodeToString(token[:]), CreatedAt: time.Now().UTC().Format(time.RFC3339Nano),
 			Scheme: scheme, RuleVersion: result.RuleVersion, SceneName: data.Name, SceneHash: result.After.SceneHash, ModelVersion: result.After.ModelVersion,
 			Before: result.Before.Summary, After: result.After.Summary,
-		}, Detail: reply.Data}
+		}, Detail: reply.Data, OwnerID: requestUser(r).ID}
 		s.mu.Lock()
 		s.data.MarketRuns = append(s.data.MarketRuns, run)
 		err = s.save()

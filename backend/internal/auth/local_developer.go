@@ -24,8 +24,8 @@ func (s *Store) ProvisionLocalDeveloper(ctx context.Context, password string) er
 	defer tx.Rollback()
 
 	user, err := readUser(tx.QueryRowContext(ctx, `INSERT INTO auth_users
-		(username, display_name, role, password_hash, must_change_password)
-		VALUES ($1, $2, $3, $4, false) ON CONFLICT (username) DO NOTHING RETURNING `+userColumns,
+		(username, display_name, role, password_hash, must_change_password, is_test_account)
+		VALUES ($1, $2, $3, $4, false, true) ON CONFLICT (username) DO NOTHING RETURNING `+userColumns,
 		localDeveloperUsername, "本地开发", Researcher, hash))
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil

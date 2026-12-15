@@ -1,6 +1,6 @@
-import { Descriptions, Tag, message } from 'antd'
-import { roleColors, roleLabels } from '../access'
+import { Descriptions, message } from 'antd'
 import type { Account } from '../api'
+import { AccountRoleBadge } from '../components/AccountRoleBadge'
 import { ChangePasswordForm } from '../components/ChangePasswordForm'
 
 export function AccountPage({ account, onAccountUpdated }: {
@@ -22,7 +22,7 @@ export function AccountPage({ account, onAccountUpdated }: {
         <Descriptions column={1} size="small" colon={false} items={[
           { key: 'username', label: '账号', children: account.username },
           { key: 'displayName', label: '姓名', children: account.displayName },
-          { key: 'role', label: '角色', children: <Tag color={roleColors[account.role]}>{roleLabels[account.role]}</Tag> },
+          { key: 'role', label: '角色', children: <AccountRoleBadge role={account.role} /> },
         ]} />
       </section>
       <section className="panel" aria-labelledby="account-password-title">

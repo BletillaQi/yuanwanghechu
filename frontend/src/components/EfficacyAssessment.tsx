@@ -4,7 +4,6 @@ import type { EChartsOption } from 'echarts'
 import { ChartNoAxesCombined, ClipboardList, FileDown, FileUp, RefreshCw } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { api } from '../api'
-import { useAccount } from '../access'
 import type { EfficacyResult, IndicatorValue } from '../efficacy'
 import { MetricTile } from './MetricTile'
 
@@ -164,7 +163,6 @@ function AssessmentOverview({ assessment }: { assessment: EfficacyResult }) {
 }
 
 export function EfficacyAssessment({ sceneId }: { sceneId: string }) {
-  const canEdit = useAccount()?.role !== 'viewer'
   const [assessment, setAssessment] = useState<EfficacyResult | null>(null)
   const [reading, setReading] = useState(true)
   const [importOpen, setImportOpen] = useState(false)
@@ -229,7 +227,7 @@ export function EfficacyAssessment({ sceneId }: { sceneId: string }) {
     <header className="efficacy-toolbar">
       <div><h3 id="efficacy-heading">协同发展效能评估</h3>{assessment && <AssessmentSource assessment={assessment} />}</div>
       <Space wrap>
-        {canEdit && <Button type="primary" icon={<FileUp size={16} />} disabled={reading} onClick={() => setImportOpen(true)}>导入工作簿</Button>}
+        <Button type="primary" icon={<FileUp size={16} />} disabled={reading} onClick={() => setImportOpen(true)}>导入工作簿</Button>
         <Button icon={<RefreshCw size={15} />} loading={reading} disabled={uploading} onClick={() => void readLatest()}>刷新结果</Button>
         {assessment?.inputFileId && <Button icon={<FileDown size={16} />} href={`/api/uploads/${encodeURIComponent(assessment.inputFileId)}`}>下载原始输入</Button>}
         <Button icon={<FileDown size={16} />} disabled={!assessment} onClick={exportResult}>导出结果</Button>
@@ -237,7 +235,7 @@ export function EfficacyAssessment({ sceneId }: { sceneId: string }) {
     </header>
     {error && <Alert type="error" showIcon title={error} />}
     {assessment ? <AssessmentOverview assessment={assessment} /> : !reading && <section className="scene-panel">
-      <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={canEdit ? '暂无年度核算结果。可导入工作簿，或在仿真数据提交后刷新。' : '暂无年度核算结果。'} />
+      <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="暂无年度核算结果。可导入工作簿，或在仿真数据提交后刷新。" />
     </section>}
     <Modal title="导入年度核算工作簿" open={importOpen} onCancel={() => { if (!uploading) closeImport() }}
       okText="上传并核算" cancelText="取消" okButtonProps={{ disabled: !file }} cancelButtonProps={{ disabled: uploading }}

@@ -1,14 +1,25 @@
-import { Alert, Button, Form, Input, Modal, Popconfirm, Select, Space, Switch, Table, Tag, message } from 'antd'
-import { Check, Pencil, Plus, Search, Trash2 } from 'lucide-react'
-import { useEffect, useState } from 'react'
-import { displayNameRules, passwordRules, roleColors, roleLabels, useAccount, usernameRules } from '../access'
+import { Alert, Button, Form, Input, Modal, Popconfirm, Popover, Select, Space, Switch, Table, Tag, message } from 'antd'
+import { Check, Info, Pencil, Plus, Search, Trash2 } from 'lucide-react'
+import { useEffect, useState, type ReactNode } from 'react'
+import { displayNameRules, passwordRules, roleLabels, useAccount, usernameRules } from '../access'
 import { api, ApiError, type Account, type AccountInput, type AccountRole } from '../api'
+import { AccountRoleBadge } from '../components/AccountRoleBadge'
 
-const roleOptions = Object.entries(roleLabels).map(([value, label]) => ({ value, label }))
+const roleOptions = (Object.keys(roleLabels) as AccountRole[]).map((value) => ({ value, label: roleLabels[value] }))
+const roleSelectedIcon = <Check size={14} aria-hidden="true" />
+type RoleOption = (typeof roleOptions)[number]
 const roleDescriptions = {
-  admin: '用户管理、任务配置、运行监控与结果查看',
-  researcher: '任务配置、运行监控与结果查看',
-  viewer: '场景总览、评估与报告查看',
+  admin: '管理用户、创建场景、运行推演和查看自己的报告',
+  researcher: '创建场景、运行推演和查看自己的报告',
+}
+type UserFormValues = Omit<AccountInput, 'role'> & { role?: AccountRole }
+
+function renderRoleLabel({ value, label }: { value: unknown; label?: ReactNode }) {
+  return value === 'admin' || value === 'researcher' ? <AccountRoleBadge role={value} /> : label
+}
+
+function renderRoleOption({ data }: { data: RoleOption }) {
+  return <AccountRoleBadge role={data.value} />
 }
 
 function errorMessage(error: unknown) {
@@ -25,7 +36,8 @@ export function UserManagementPage({ onAccountUpdated }: { onAccountUpdated: (ac
   const [saving, setSaving] = useState(false)
   const [loadError, setLoadError] = useState('')
   const [loadAttempt, setLoadAttempt] = useState(0)
-  const [form] = Form.useForm<AccountInput>()
+  const [form] = Form.useForm<UserFormValues>()
+  const selectedRole = Form.useWatch('role', form)
   const [messageApi, contextHolder] = message.useMessage()
 
   useEffect(() => {
@@ -49,7 +61,7 @@ export function UserManagementPage({ onAccountUpdated }: { onAccountUpdated: (ac
   function openEditor(account: Account | null) {
     setEditing(account)
     form.resetFields()
-    if (account) form.setFieldsValue({ username: account.username, displayName: account.displayName, role: account.role })
+    if (account) form.setFieldsValue({ username: account.username, displayName: account.displayName })
     setModalOpen(true)
   }
 
@@ -58,13 +70,14 @@ export function UserManagementPage({ onAccountUpdated }: { onAccountUpdated: (ac
     if (account.id === currentAccount?.id) onAccountUpdated(account)
   }
 
-  async function saveAccount(values: AccountInput) {
+  async function saveAccount({ username, displayName, password, role }: UserFormValues) {
     setSaving(true)
     try {
-      const input = { ...values, username: values.username.trim(), displayName: values.displayName.trim() }
+      const input = { username: username.trim(), displayName: displayName.trim(), password }
       if (editing) replaceAccount(await api.updateUser(editing.id, input))
       else {
-        const account = await api.createUser(input)
+        if (!role) return
+        const account = await api.createUser({ ...input, role })
         setAccounts((items) => [...items, account])
       }
       form.resetFields()
@@ -74,6 +87,15 @@ export function UserManagementPage({ onAccountUpdated }: { onAccountUpdated: (ac
       if (error instanceof ApiError && error.status === 409) form.setFields([{ name: 'username', errors: [error.message] }])
       else messageApi.error(errorMessage(error))
     } finally { setSaving(false) }
+  }
+
+  async function changeRole(account: Account, role: AccountRole) {
+    setSaving(true)
+    try {
+      replaceAccount(await api.updateUser(account.id, { role }))
+      messageApi.success('角色已更新')
+    } catch (error) { messageApi.error(errorMessage(error)) }
+    finally { setSaving(false) }
   }
 
   async function setActive(account: Account, active: boolean) {
@@ -116,7 +138,20 @@ export function UserManagementPage({ onAccountUpdated }: { onAccountUpdated: (ac
           <Table<Account> rowKey="id" dataSource={visibleAccounts} loading={loading} pagination={{ pageSize: 10, hideOnSinglePage: true }} scroll={{ x: 730 }} columns={[
             { title: '账号', dataIndex: 'username', key: 'username', render: (value: string) => <strong>{value}</strong> },
             { title: '姓名', dataIndex: 'displayName', key: 'displayName' },
-            { title: '角色', dataIndex: 'role', key: 'role', render: (role: AccountRole) => <Tag color={roleColors[role]}>{roleLabels[role]}</Tag> },
+            { title: <Space size={4}>角色
+              <Popover trigger="click" placement="bottomLeft" title="角色权限说明" content={
+                <dl className="role-help">
+                  {roleOptions.map(({ value, label }) => <div key={value}><dt>{label}</dt><dd>{roleDescriptions[value]}</dd></div>)}
+                </dl>
+              }>
+                <Button type="text" size="small" aria-label="角色权限说明" icon={<Info size={15} aria-hidden="true" />} />
+              </Popover>
+            </Space>, key: 'role', render: (_, account) => account.id === currentAccount?.id
+              ? <span className="account-role-value"><AccountRoleBadge role={account.role} /></span>
+              : <Select<AccountRole, RoleOption> className="account-role-select" size="small" variant="borderless" options={roleOptions}
+                value={account.role} labelRender={renderRoleLabel} optionRender={renderRoleOption}
+                menuItemSelectedIcon={roleSelectedIcon} aria-label={`${account.username} 的角色`} disabled={saving}
+                onChange={(role) => void changeRole(account, role)} /> },
             { title: '状态', key: 'active', render: (_, account) => account.pendingApproval ? <Tag color="warning">待审核</Tag> : <Switch size="small" checked={account.active}
               aria-label={'启用账号 ' + account.username} disabled={saving || account.id === currentAccount?.id}
               checkedChildren="启用" unCheckedChildren="停用" onChange={(active) => void setActive(account, active)} /> },
@@ -133,23 +168,21 @@ export function UserManagementPage({ onAccountUpdated }: { onAccountUpdated: (ac
             </Space> },
           ]} />}
       </section>
-      <section className="access-section role-section" aria-label="角色与权限">
-        <div className="access-toolbar"><div><h3>角色与权限</h3></div></div>
-        <div className="role-rows">{(Object.keys(roleLabels) as AccountRole[]).map((role) =>
-          <div key={role}><strong>{roleLabels[role]}</strong><span>{roleDescriptions[role]}</span></div>)}</div>
-      </section>
       <Modal title={editing ? '编辑用户' : '新增用户'} open={modalOpen} onCancel={() => { if (!saving) { form.resetFields(); setModalOpen(false) } }}
         onOk={() => form.submit()} okText="保存" cancelText="取消" forceRender confirmLoading={saving}>
-        <Form<AccountInput> form={form} layout="vertical" onFinish={(values) => void saveAccount(values)} requiredMark={false} disabled={saving}>
+        <Form<UserFormValues> form={form} layout="vertical" initialValues={{ role: 'researcher' }}
+          onFinish={(values) => void saveAccount(values)} requiredMark={false} disabled={saving}>
           <Form.Item label="账号" name="username" rules={usernameRules}>
             <Input maxLength={32} placeholder="例如 researcher01" autoComplete="off" />
           </Form.Item>
           <Form.Item label="姓名" name="displayName" rules={displayNameRules}>
             <Input maxLength={32} placeholder="输入显示名称" />
           </Form.Item>
-          <Form.Item label="角色" name="role" rules={[{ required: true, message: '请选择角色' }]}>
-            <Select options={roleOptions} placeholder="选择角色" disabled={editingSelf} />
-          </Form.Item>
+          {!editing && <Form.Item label="角色" name="role" rules={[{ required: true, message: '请选择角色' }]}
+            extra={selectedRole ? roleDescriptions[selectedRole] : undefined}>
+            <Select<AccountRole, RoleOption> options={roleOptions} labelRender={renderRoleLabel} optionRender={renderRoleOption}
+              menuItemSelectedIcon={roleSelectedIcon} />
+          </Form.Item>}
           {!editingSelf && <Form.Item label={editing ? '重置临时密码' : '临时密码'} name="password" preserve={false}
             rules={editing ? passwordRules.slice(1) : passwordRules} extra={editing ? '留空可保留当前密码。重置后，用户须在下次登录时修改密码。' : '用户首次登录时须修改密码。'}>
             <Input.Password autoComplete="new-password" placeholder="至少 15 个字符" />

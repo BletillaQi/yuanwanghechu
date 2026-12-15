@@ -14,7 +14,7 @@ type RegistrationInput struct {
 }
 
 func (s *Store) Register(ctx context.Context, registration RegistrationInput, clientIP netip.Addr) error {
-	input := UserInput{Username: registration.Username, DisplayName: registration.DisplayName, Role: Viewer, Password: registration.Password}
+	input := UserInput{Username: registration.Username, DisplayName: registration.DisplayName, Role: Researcher, Password: registration.Password}
 	if !input.validate() || !validPassword(input.Password) || !clientIP.IsValid() {
 		return ErrInvalid
 	}

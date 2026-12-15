@@ -68,7 +68,6 @@ function App() {
     return <Navigate to="/change-password" replace state={{ from: location.pathname === '/login' ? returnPath : currentPath }} />
   }
 
-  const canEdit = account.role !== 'viewer'
   return <AccountContext.Provider value={account}>
     <Routes>
       <Route path="login" element={<Navigate to={returnPath} replace />} />
@@ -79,13 +78,13 @@ function App() {
         <Route path="account" element={<AccountPage account={account} onAccountUpdated={setAccount} />} />
         <Route path="scenes/vpp/data-configuration" element={<Navigate to="/scenes/vpp/policy#scene-config" replace />} />
         <Route path="scenes/:sceneId/:section" element={<SceneWorkspacePage />} />
-        <Route path="new" element={canEdit ? <SimulationSetupPage /> : <Navigate to="/" replace />} />
-        <Route path="running" element={canEdit ? <RunMonitorPage /> : <Navigate to="/" replace />} />
+        <Route path="new" element={<SimulationSetupPage />} />
+        <Route path="running" element={<RunMonitorPage />} />
         <Route path="evaluation" element={<EvaluationResultsPage />} />
         <Route path="reports" element={<ReportCenterPage />} />
         <Route path="users" element={account.role === 'admin' ? <UserManagementPage onAccountUpdated={setAccount} /> : <Navigate to="/" replace />} />
         <Route path="policy" element={<Navigate to="/new" replace />} />
-        <Route path="models" element={canEdit ? <ModelControlPage /> : <Navigate to="/" replace />} />
+        <Route path="models" element={<ModelControlPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
     </Routes>

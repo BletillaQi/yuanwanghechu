@@ -12,7 +12,7 @@ export type TraceResponse = {
 }
 export type Task = { id: string; sceneId: string; name: string; status: string; phase: string; progress: number; updated: string; configuration: unknown }
 export type UploadedFile = { id: string; name: string; size: number }
-export type AccountRole = 'admin' | 'researcher' | 'viewer'
+export type AccountRole = 'admin' | 'researcher'
 export type Account = {
   id: number
   username: string
@@ -22,6 +22,12 @@ export type Account = {
   mustChangePassword: boolean
   pendingApproval: boolean
 }
+type AccountResponse = Omit<Account, 'role'> & { role: AccountRole | 'viewer' }
+
+function normalizeAccount(account: AccountResponse): Account {
+  return { ...account, role: account.role === 'viewer' ? 'researcher' : account.role }
+}
+
 export type AccountInput = Pick<Account, 'username' | 'displayName' | 'role'> & { password?: string }
 export type RegistrationInput = Pick<Account, 'username' | 'displayName'> & { password: string }
 export const sessionExpiredEvent = 'platform-session-expired'
@@ -63,21 +69,23 @@ function efficacyRequestError(status: number) {
 }
 
 export const api = {
-  session: (signal?: AbortSignal) => request<Account>('/api/auth/session', { signal }, true),
-  login: (username: string, password: string) => request<Account>('/api/auth/login', {
+  session: (signal?: AbortSignal) => request<AccountResponse>('/api/auth/session', { signal }, true).then(normalizeAccount),
+  login: (username: string, password: string) => request<AccountResponse>('/api/auth/login', {
     method: 'POST', body: JSON.stringify({ username, password }),
-  }, true),
+  }, true).then(normalizeAccount),
   register: (input: RegistrationInput) => request<{ status: 'pending_approval' }>('/api/auth/register', {
     method: 'POST', body: JSON.stringify(input),
   }, true),
   logout: () => request<void>('/api/auth/logout', { method: 'POST' }, true),
-  changePassword: (currentPassword: string, newPassword: string) => request<Account>('/api/auth/password', {
+  changePassword: (currentPassword: string, newPassword: string) => request<AccountResponse>('/api/auth/password', {
     method: 'POST', body: JSON.stringify({ currentPassword, newPassword }),
-  }, true),
-  users: (signal?: AbortSignal) => request<Account[]>('/api/users', { signal }, true),
-  createUser: (input: AccountInput) => request<Account>('/api/users', { method: 'POST', body: JSON.stringify(input) }, true),
+  }, true).then(normalizeAccount),
+  users: (signal?: AbortSignal) => request<AccountResponse[]>('/api/users', { signal }, true).then(users => users.map(normalizeAccount)),
+  createUser: (input: AccountInput) => request<AccountResponse>('/api/users', {
+    method: 'POST', body: JSON.stringify(input),
+  }, true).then(normalizeAccount),
   updateUser: (id: number, input: Partial<AccountInput> & { active?: boolean }) =>
-    request<Account>('/api/users/' + id, { method: 'PATCH', body: JSON.stringify(input) }, true),
+    request<AccountResponse>('/api/users/' + id, { method: 'PATCH', body: JSON.stringify(input) }, true).then(normalizeAccount),
   deleteUser: (id: number) => request<void>('/api/users/' + id, { method: 'DELETE' }, true),
   efficacy: (sceneId: string, signal?: AbortSignal) =>
     request<EfficacyResult | null>(scenePath(sceneId) + '/efficacy', { signal }, efficacyRequestError),
@@ -107,7 +115,7 @@ export const api = {
   tasks: (sceneId?: string) => request<Task[]>(`/api/tasks${sceneId ? `?sceneId=${encodeURIComponent(sceneId)}` : ''}`),
   createTask: (sceneId: string, name: string, configuration: unknown) => request<Task>('/api/tasks', { method: 'POST', body: JSON.stringify({ sceneId, name, configuration }) }),
   models: () => request<{ name: string; status: string }[]>('/api/models'),
-  reports: () => request<unknown[]>('/api/reports'),
+  reports: (signal?: AbortSignal) => request<MarketRunInfo[]>('/api/reports', { signal }, true),
   algorithm: <T = unknown>(kind: string, input: unknown, signal?: AbortSignal) => request<T>(`/api/algorithms/${kind}`, { method: 'POST', body: JSON.stringify(input), signal }, kind === 'topic2-game'),
   upload: (file: File) => {
     const body = new FormData()

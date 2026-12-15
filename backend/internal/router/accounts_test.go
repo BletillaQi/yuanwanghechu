@@ -72,7 +72,7 @@ func TestPostgresAccountAndWorkspaceLifecycle(t *testing.T) {
 	if err := store.Save(state, legacy); err != nil {
 		t.Fatal(err)
 	}
-	open := func(name, password string) (*sql.DB, *store.Workspace, http.Handler) {
+	open := func(name, password string) (*sql.DB, *auth.Store, *store.Workspace, http.Handler) {
 		t.Helper()
 		connection, err := store.OpenPostgres(baseURL.String())
 		if err != nil {
@@ -91,9 +91,9 @@ func TestPostgresAccountAndWorkspaceLifecycle(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		return connection, workspace, handler
+		return connection, accounts, workspace, handler
 	}
-	connection, workspace, handler := open("PLATFORM-ADMIN", temporary)
+	connection, accounts, workspace, handler := open("PLATFORM-ADMIN", temporary)
 	requestBody := func(method, path, contentType string, body []byte, cookie *http.Cookie, want int) *httptest.ResponseRecorder {
 		t.Helper()
 		rec := httptest.NewRecorder()
@@ -166,8 +166,22 @@ func TestPostgresAccountAndWorkspaceLifecycle(t *testing.T) {
 	}
 	oldAdmin := session(initial)
 	request("GET", "/api/users", "", oldAdmin, 403)
+	request("GET", "/api/reports", "", nil, 401)
+	request("GET", "/api/reports", "", oldAdmin, 403)
 	adminCookie := change(oldAdmin)
 	request("GET", "/api/auth/session", "", oldAdmin, 401)
+
+	if err := accounts.ProvisionLocalDeveloper(ctx, temporary); err != nil {
+		t.Fatal(err)
+	}
+	developerLogin := login("local-dev", temporary, 200)
+	developer := readAccount(developerLogin)
+	if !developer.Active || developer.MustChangePassword || developer.Role != auth.Researcher {
+		t.Fatal("the development account should still sign in as a researcher")
+	}
+	if list := request("GET", "/api/users", "", adminCookie, 200).Body.String(); strings.Contains(list, `"username":"local-dev"`) {
+		t.Fatal("the development account appeared in user management")
+	}
 
 	foreign := httptest.NewRequest("POST", "https://platform.test/api/auth/logout", nil).WithContext(ctx)
 	foreign.AddCookie(adminCookie)
@@ -180,14 +194,18 @@ func TestPostgresAccountAndWorkspaceLifecycle(t *testing.T) {
 
 	createExceptRole := fmt.Sprintf(`"displayName":"Test account","password":%q`, temporary)
 	account := readAccount(request("POST", "/api/users", `{"username":"Viewer-01","role":"viewer",`+createExceptRole+"}", adminCookie, 201))
+	if account.Role != auth.Researcher {
+		t.Fatal("the former read-only role should map to a regular user")
+	}
 	request("POST", "/api/users", `{"username":"viewer-01","role":"viewer",`+createExceptRole+"}", adminCookie, 409)
 	viewerCookie := change(session(login("VIEWER-01", temporary, 200)))
 	request("GET", "/api/scenes", "", viewerCookie, 200)
 	request("GET", "/api/scenes/offshore/documents/runtime-data", "", viewerCookie, 404)
-	request("GET", "/api/scenes/offshore/documents/market-context", "", viewerCookie, 403)
-	request("GET", "/api/uploads/example", "", viewerCookie, 403)
+	request("GET", "/api/scenes/offshore/documents/market-context", "", viewerCookie, 404)
+	request("GET", "/api/uploads/example", "", viewerCookie, 404)
 	request("GET", "/api/users", "", viewerCookie, 403)
-	request("POST", "/api/tasks", "{}", viewerCookie, 403)
+	request("POST", "/api/scenes", `{"id":"custom-regular","name":"Regular user scene","location":"Example region","columns":["x","y"],"rows":[["1","2"]],"rowCount":1}`, viewerCookie, 201)
+	request("POST", "/api/tasks", `{"name":"Regular user task","sceneId":"custom-regular","configuration":{}}`, viewerCookie, 201)
 
 	const registerPath = "/api/auth/register"
 	registration := fmt.Sprintf(`{"username":"Self.Registered","displayName":"申请用户","password":%q}`, permanent)
@@ -217,8 +235,8 @@ func TestPostgresAccountAndWorkspaceLifecycle(t *testing.T) {
 	}
 	index := slices.IndexFunc(registeredUsers, func(user auth.User) bool { return user.Username == "self.registered" })
 	if index == -1 || !registeredUsers[index].PendingApproval || registeredUsers[index].Active ||
-		registeredUsers[index].Role != auth.Viewer {
-		t.Fatal("new registrations must be visible to admins as pending read-only users")
+		registeredUsers[index].Role != auth.Researcher {
+		t.Fatal("new registrations must be visible to admins as pending regular users")
 	}
 	registered := registeredUsers[index]
 	registeredPath := fmt.Sprintf("/api/users/%d", registered.ID)
@@ -229,7 +247,7 @@ func TestPostgresAccountAndWorkspaceLifecycle(t *testing.T) {
 	}
 	registeredCookie := session(login("Self.Registered", permanent, 200))
 	request("GET", "/api/scenes", "", registeredCookie, 200)
-	request("POST", "/api/tasks", "{}", registeredCookie, 403)
+	request("POST", "/api/tasks", `{"name":"New registration task","sceneId":"offshore","configuration":{}}`, registeredCookie, 201)
 	request("PATCH", registeredPath, `{"active":false}`, adminCookie, 200)
 	request("GET", "/api/auth/session", "", registeredCookie, 401)
 	login("self.registered", permanent, 401)
@@ -278,7 +296,7 @@ func TestPostgresAccountAndWorkspaceLifecycle(t *testing.T) {
 	}
 	fileAPI := "/api/uploads/" + upload.ID
 	request("GET", fileAPI, "", peerCookie, 404)
-	request("GET", fileAPI, "", viewerCookie, 403)
+	request("GET", fileAPI, "", viewerCookie, 404)
 	request("GET", fileAPI, "", adminCookie, 200)
 	taskWithFile := fmt.Sprintf(`{"name":"private-file-task","sceneId":"offshore","configuration":{"uploads":[{"id":%q,"name":"measurements.csv"}]}}`, upload.ID)
 	request("POST", "/api/tasks", taskWithFile, peerCookie, 400)
@@ -322,14 +340,27 @@ func TestPostgresAccountAndWorkspaceLifecycle(t *testing.T) {
 	request("PATCH", adminPath, `{"active":false}`, adminCookie, 403)
 	request("DELETE", adminPath, "", adminCookie, 403)
 
+	// Simulate a development account stored before it was marked at creation.
+	if _, err := connection.ExecContext(ctx, "UPDATE auth_users SET is_test_account = false WHERE id = $1", developer.ID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := connection.ExecContext(ctx, `ALTER TABLE auth_users DROP CONSTRAINT auth_users_role_check;
+		ALTER TABLE auth_users ADD CONSTRAINT auth_users_role_check CHECK (role IN ('admin', 'researcher', 'viewer'));`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := connection.ExecContext(ctx, "UPDATE auth_users SET role = 'viewer' WHERE id = $1", account.ID); err != nil {
+		t.Fatal(err)
+	}
 	if err := connection.Close(); err != nil {
 		t.Fatal(err)
 	}
-	_, _, handler = open("", "")
+	_, _, _, handler = open("", "")
 	request("GET", "/api/auth/session", "", adminCookie, 200)
-	request("GET", "/api/auth/session", "", viewerCookie, 200)
-	if list := request("GET", "/api/users", "", adminCookie, 200).Body.String(); !strings.Contains(list, "viewer-01") {
-		t.Fatalf("expected account after restart: %s", list)
+	if user := readAccount(request("GET", "/api/auth/session", "", viewerCookie, 200)); user.ID != account.ID || user.Role != auth.Researcher {
+		t.Fatal("legacy users should keep their account and session when their role is upgraded")
+	}
+	if list := request("GET", "/api/users", "", adminCookie, 200).Body.String(); !strings.Contains(list, `"username":"viewer-01"`) || strings.Contains(list, `"username":"local-dev"`) {
+		t.Fatalf("expected regular users without the backfilled development account after restart: %s", list)
 	}
 	if data := request("GET", fileAPI, "", ownerCookie, 200).Body.Bytes(); !bytes.Equal(data, contents) {
 		t.Fatal("file contents changed across restart")
@@ -352,10 +383,14 @@ func TestPostgresAccountAndWorkspaceLifecycle(t *testing.T) {
 	researchCookie := session(login("viewer-01", permanent, 200))
 	request("GET", "/api/users", "", researchCookie, 403)
 	request("POST", "/api/tasks", `{"name":"test-run","sceneId":"offshore","configuration":{}}`, researchCookie, 201)
-	request("PATCH", target, `{"role":"viewer"}`, adminCookie, 200)
+	request("PATCH", target, `{"role":"admin"}`, adminCookie, 200)
 	request("GET", "/api/auth/session", "", researchCookie, 401)
+	promotedCookie := session(login("viewer-01", permanent, 200))
+	request("GET", "/api/users", "", promotedCookie, 200)
+	request("PATCH", target, `{"role":"researcher"}`, adminCookie, 200)
+	request("GET", "/api/auth/session", "", promotedCookie, 401)
 	viewerCookie = session(login("viewer-01", permanent, 200))
-	request("POST", "/api/tasks", "{}", viewerCookie, 403)
+	request("GET", "/api/users", "", viewerCookie, 403)
 
 	request("PATCH", target, fmt.Sprintf(`{"password":%q}`, temporary), adminCookie, 200)
 	request("GET", "/api/auth/session", "", viewerCookie, 401)

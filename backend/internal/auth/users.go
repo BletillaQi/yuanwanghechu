@@ -7,7 +7,7 @@ import (
 )
 
 func (s *Store) Users(ctx context.Context) ([]User, error) {
-	rows, err := s.db.QueryContext(ctx, "SELECT "+userColumns+" FROM auth_users ORDER BY username")
+	rows, err := s.db.QueryContext(ctx, "SELECT "+userColumns+" FROM auth_users WHERE NOT is_test_account ORDER BY username")
 	if err != nil {
 		return nil, err
 	}

@@ -42,15 +42,14 @@ FILE_STORAGE_DIR=/srv/yuanwanghechu/files
 
 | 角色 | 平台能力 |
 | --- | --- |
-| 管理员 | 管理账号、配置和提交仿真任务、查看运行与评估结果 |
-| 研究人员 | 配置和提交仿真任务、查看运行与评估结果 |
-| 只读用户 | 查看场景、状态、任务概况、评估结果和报告 |
+| 管理员 | 管理账号、创建场景、提交仿真任务、运行政策推演和查看自己的报告 |
+| 普通用户 | 创建场景、提交仿真任务、运行政策推演和查看自己的报告 |
 
-用户可在 `/register` 提交注册申请。新申请默认是待审核的只读账号。管理员在「用户管理」中审核并启用，可在启用前调整角色。注册时设置的密码在审核通过后即可用于登录。
+用户可在 `/register` 提交注册申请。新申请默认是待审核的普通用户。管理员在「用户管理」中审核并启用，可通过列表中的角色下拉框调整角色。注册时设置的密码在审核通过后即可用于登录。
 
 管理员也可直接建号、编辑、启停、删除账号或重置密码。用户使用管理员设置的临时密码登录时须改密。账号停用、删除、角色变更和重置密码时撤销旧会话。会话使用 12 小时有效的 HttpOnly Cookie，审计表 `auth_audit_log` 保留注册、审核、登录、退出、改密和管理操作。
 
-健康检查、注册、登录和退出支持匿名请求。其余接口要求有效会话。命令行调用先向 `POST /api/auth/login` 提交 `{"username":"…","password":"…"}`，保存响应 Cookie 并随业务请求发送。模型写入接口应使用已修改初始密码的研究人员或管理员账号。
+健康检查、注册、登录和退出支持匿名请求。其余接口要求有效会话。命令行调用先向 `POST /api/auth/login` 提交 `{"username":"…","password":"…"}`，保存响应 Cookie 并随业务请求发送。持临时密码的账号须在调用业务接口前完成改密。
 
 - `POST /api/auth/register` 接收 `username`、`displayName`、`password`，提交成功返回 201，审核后再登录。
 - `POST /api/auth/login`、`POST /api/auth/logout`、`GET /api/auth/session`、`POST /api/auth/password`
@@ -84,7 +83,7 @@ Endpoints:
 - `GET|POST /api/tasks` (new tasks remain queued)
 - `POST /api/uploads` (`multipart/form-data`, field `file`, up to 5 MB,
   `.csv`, `.bpa` or `.cime`); `GET /api/uploads/{id}` retrieves the file
-- `GET /api/models`, `GET /api/reports`
+- `GET /api/models` 查询模型状态。`GET /api/reports` 返回当前账号的政策推演报告，历史上未记录归属的推演继续由管理员在对应场景的推演记录中查看。
 - `GET|POST /api/scenes/{sceneId}/policy-runs` lists or evaluates policies for the six built-in scenes, with paired baseline and candidate results. `GET /api/scenes/{sceneId}/policy-runs/{runId}` returns frozen inputs and model-specific settlements. Inputs and history are isolated by scene. The workspace now submits model=asset-policy with the five policy categories in values and asset-policy-v1 raw scene data. The Python adapter generates operational outcomes and payoffs before solving the constrained game. Explicit payoff-table and paper VPP requests without this model selector remain compatible. Their `market-context` input is required; unavailable data returns 422. Legacy records without sceneId remain VPP records.
 - `POST /api/algorithms/topic2-game` evaluates one scene and one policy using
   the paper's RA-HMASAC actors and constrained market clearing. The backend

@@ -16,7 +16,6 @@ import (
 const (
 	Admin      = "admin"
 	Researcher = "researcher"
-	Viewer     = "viewer"
 )
 
 var (
@@ -128,9 +127,12 @@ func normalizeUsername(username string) string {
 func (input *UserInput) validate() bool {
 	input.Username = normalizeUsername(input.Username)
 	input.DisplayName = strings.TrimSpace(input.DisplayName)
+	if input.Role == "viewer" {
+		input.Role = Researcher
+	}
 	size := utf8.RuneCountInString(input.DisplayName)
 	return usernamePattern.MatchString(input.Username) && !strings.ContainsRune(input.DisplayName, 0) &&
-		size >= 1 && size <= 32 && (input.Role == Admin || input.Role == Researcher || input.Role == Viewer)
+		size >= 1 && size <= 32 && (input.Role == Admin || input.Role == Researcher)
 }
 
 const userColumns = "id, username, display_name, role, active, must_change_password, pending_approval"

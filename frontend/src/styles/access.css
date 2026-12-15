@@ -28,12 +28,15 @@
 .access-toolbar span { color: #75828e; font-size: 12px; }
 .access-toolbar .ant-input-affix-wrapper { width: min(100%, 290px); }
 .access-section .ant-table-wrapper { overflow: hidden; border: 1px solid var(--saas_dashboard-color-3); border-radius: 7px; background: #fff; }
-.role-rows { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
-.role-rows > div { padding: 14px 0; border-top: 1px solid #e1e8ea; }
-.role-rows strong, .role-rows span { display: block; }
-.role-rows strong { margin-bottom: 5px; font-size: 13px; }
-.role-rows span, .modal-note { color: #778590; font-size: 12px; line-height: 1.5; }
-.modal-note { margin: 0; }
+.account-role-value { display: inline-flex; align-items: center; min-height: 24px; padding-inline: 8px; }
+.account-role-badge { display: inline-block; padding-inline: 8px; border-radius: 5px; font-size: 12px; line-height: 20px; white-space: nowrap; }
+.account-role-badge[data-role="admin"] { background: #ecebff; color: #4636a0; }
+.account-role-badge[data-role="researcher"] { background: #e3f4ee; color: #216453; }
+.account-role-select { width: 104px; }
+.account-role-select:not(.ant-select-disabled):is(:hover, :focus-within) { border-radius: 6px; background: var(--saas_dashboard-color-4); }
+.role-help { display: grid; gap: 10px; max-width: 240px; margin: 0; font-size: 13px; }
+.role-help dt { font-weight: 600; }
+.role-help dd { margin: 2px 0 0; color: #64748b; }
 @media (max-width: 760px) {
   .account-page { grid-template-columns: minmax(0, 1fr); }
   .temporary-password-page { margin-top: 65px; }
@@ -44,5 +47,4 @@
   .access-heading, .access-toolbar { align-items: flex-start; }
   .access-toolbar { flex-direction: column; }
   .access-toolbar .ant-input-affix-wrapper { width: 100%; }
-  .role-rows { grid-template-columns: 1fr; gap: 0; }
 }

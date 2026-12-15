@@ -275,7 +275,6 @@ func (s *Server) createTask(w http.ResponseWriter, r *http.Request) {
 func (s *Server) getModels(w http.ResponseWriter, r *http.Request) {
 	respond(w, 200, []map[string]string{{"name": "policy-optimization", "status": "not_connected"}, {"name": "game-equilibrium", "status": "ready"}, {"name": "topic2-game", "status": "ready"}, {"name": "scenario-simulation", "status": "not_connected"}, {"name": "efficacy", "status": "ready"}, {"name": "report-generation", "status": "not_connected"}})
 }
-func (s *Server) getReports(w http.ResponseWriter, r *http.Request) { respond(w, 200, []any{}) }
 func (s *Server) unavailableAlgorithm(w http.ResponseWriter, r *http.Request) {
 	kind := r.PathValue("kind")
 	if !algorithms[kind] {

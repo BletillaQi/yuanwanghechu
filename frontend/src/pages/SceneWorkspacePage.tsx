@@ -18,7 +18,6 @@ import { scenarioDashboardData, type DashboardTask, type ScenarioDashboardData }
 import type { PrototypeContext } from '../prototypeScenes'
 import { sceneProfiles } from '../sceneProfiles'
 import { storedPolicyTemplate, storedPolicyValues } from '../policyParameters'
-import { useAccount } from '../access'
 
 const sections = [
   { id: 'data', label: '运行数据总览', icon: LayoutDashboard },
@@ -42,7 +41,6 @@ function formatPayoffDelta(value: number) {
 }
 
 export function SceneWorkspacePage() {
-  const canEdit = useAccount()?.role !== 'viewer'
   const { sceneId, section } = useParams()
   const { hash } = useLocation()
   const { customScenes } = useOutletContext<PrototypeContext>()
@@ -60,7 +58,7 @@ export function SceneWorkspacePage() {
     }
   }, [section, hash])
   useEffect(() => {
-    if (!canEdit || section !== 'trace' || !sceneId) return
+    if (section !== 'trace' || !sceneId) return
     let active = true
     void api.tasks(sceneId).then((items) => { if (active) setBackendTasks(items) }).catch(() => {})
     void api.trace(sceneId).then((record) => {
@@ -77,15 +75,15 @@ export function SceneWorkspacePage() {
       setTraceSnapshots((current) => ({ ...current, [sceneId]: snapshot }))
     }).catch(() => {})
     return () => { active = false }
-  }, [canEdit, section, sceneId])
+  }, [section, sceneId])
   useEffect(() => {
-    if (!canEdit || section !== 'policy' || !sceneId || supportsPolicyModel(sceneId)) return
+    if (section !== 'policy' || !sceneId || supportsPolicyModel(sceneId)) return
     let active = true
     void api.document<string[]>(sceneId, 'policy-tools').then((items) => {
       if (active) setSelectedPolicies((current) => ({ ...current, [sceneId]: items }))
     }).catch(() => {})
     return () => { active = false }
-  }, [canEdit, section, sceneId])
+  }, [section, sceneId])
   useEffect(() => {
     if (!sceneId) return
     let active = true
@@ -95,9 +93,6 @@ export function SceneWorkspacePage() {
     return () => { active = false }
   }, [sceneId])
   if (!scene) return <Navigate to="/scenes/offshore/data" replace />
-  if (!canEdit && (section === 'policy' || section === 'trace' || (section === 'data' && hash === '#scene-config'))) {
-    return <Navigate to={`/scenes/${scene.id}/data`} replace />
-  }
   if (section === 'comparison') return <Navigate to={`/scenes/${scene.id}/evaluation#evaluation-comparison`} replace />
   if (!sections.some((item) => item.id === section)) return <Navigate to="/scenes/offshore/data" replace />
 
@@ -133,13 +128,13 @@ export function SceneWorkspacePage() {
   return <div className="scene-workspace">
     <div className="scene-intro">
       <div className="scene-title"><span className="scene-title-icon"><Icon size={22} /></span><div><span className="scene-location"><MapPin size={13} />{scene.location}</span><h1>{scene.name}</h1><p>{scene.description}</p></div></div>
-      <div className="scene-intro-actions">{canEdit && <Button icon={<Plus size={16} />} onClick={() => navigate('/new', { state: { sceneId: scene.id } })}>新建仿真</Button>}<Button icon={<ChartNoAxesCombined size={16} />} onClick={() => navigate(`/scenes/${scene.id}/evaluation#evaluation-comparison`)}>方案比选</Button><Button icon={<FileText size={16} />} onClick={() => navigate('/reports', { state: { sceneId: scene.id } })}>报告</Button></div>
+      <div className="scene-intro-actions"><Button icon={<Plus size={16} />} onClick={() => navigate('/new', { state: { sceneId: scene.id } })}>新建仿真</Button><Button icon={<ChartNoAxesCombined size={16} />} onClick={() => navigate(`/scenes/${scene.id}/evaluation#evaluation-comparison`)}>方案比选</Button><Button icon={<FileText size={16} />} onClick={() => navigate('/reports', { state: { sceneId: scene.id } })}>报告</Button></div>
     </div>
 
     <ScenarioOverviewStrip dashboard={dashboard} rowCount={'rowCount' in scene ? scene.rowCount : undefined} />
 
     <nav className="scene-tabs" aria-label="场景功能">
-      {sections.filter(({ id }) => canEdit || id === 'data' || id === 'evaluation').map(({ id, label, icon: TabIcon }) => <NavLink key={id} to={'/scenes/' + scene.id + '/' + id} className={section === id ? 'active' : ''}><TabIcon size={17} /><span>{label}</span></NavLink>)}
+      {sections.map(({ id, label, icon: TabIcon }) => <NavLink key={id} to={'/scenes/' + scene.id + '/' + id} className={section === id ? 'active' : ''}><TabIcon size={17} /><span>{label}</span></NavLink>)}
     </nav>
 
     {section === 'data' && <RunningDataOverview sceneId={scene.id} dashboardOverride={runtimeDashboards[scene.id]} />}

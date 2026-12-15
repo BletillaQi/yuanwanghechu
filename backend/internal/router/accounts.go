@@ -57,8 +57,7 @@ func (a accountRoutes) protect(next *http.ServeMux) http.Handler {
 			accountError(w, err)
 			return
 		}
-		_, route := next.Handler(r)
-		if !authorized(user, path, route) {
+		if !authorized(user, path) {
 			accountError(w, auth.ErrForbidden)
 			return
 		}
@@ -66,7 +65,7 @@ func (a accountRoutes) protect(next *http.ServeMux) http.Handler {
 	})
 }
 
-func authorized(user auth.User, path, route string) bool {
+func authorized(user auth.User, path string) bool {
 	if path == "/api/auth/session" || path == "/api/auth/password" {
 		return true
 	}
@@ -75,16 +74,6 @@ func authorized(user auth.User, path, route string) bool {
 	}
 	if path == "/api/users" || strings.HasPrefix(path, "/api/users/") {
 		return user.Role == auth.Admin
-	}
-	if user.Role == auth.Viewer {
-		switch route {
-		case "GET /api/scenes", "GET /api/scenes/{id}/status", "GET /api/tasks", "GET /api/reports",
-			"GET /api/scenes/{id}/efficacy", "GET /api/scenes/{id}/policy-runs", "GET /api/scenes/{id}/policy-runs/{run}":
-			return true
-		case "GET /api/scenes/{id}/documents/{kind}":
-			return strings.HasSuffix(path, "/documents/runtime-data")
-		}
-		return false
 	}
 	return user.Role == auth.Admin || user.Role == auth.Researcher
 }
