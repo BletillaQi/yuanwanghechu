@@ -2,9 +2,10 @@ import { Navigate, Route, Routes, useLocation, useMatch, useNavigate } from 'rea
 import { Spin } from 'antd'
 import { useEffect, useState } from 'react'
 import { AccountContext } from './access'
-import { api, ApiError, sessionExpiredEvent, type Account } from './api'
+import { api, ApiError, sessionExpiredEvent, type Account, type AdminSetupStatus } from './api'
 import { AppShell } from './components/AppShell'
 import { AccountPage } from './pages/AccountPage'
+import { AdminSetupPage } from './pages/AdminSetupPage'
 import { EvaluationResultsPage } from './pages/EvaluationResultsPage'
 import { LoginPage } from './pages/LoginPage'
 import { TemporaryPasswordPage } from './pages/TemporaryPasswordPage'
@@ -19,6 +20,7 @@ import { SceneWorkspacePage } from './pages/SceneWorkspacePage'
 function App() {
   const [account, setAccount] = useState<Account | null | undefined>()
   const [sessionError, setSessionError] = useState('')
+  const [initialSetup, setInitialSetup] = useState<AdminSetupStatus | null>(null)
   const location = useLocation()
   const navigate = useNavigate()
   const requestedPath = location.state?.from
@@ -27,6 +29,7 @@ function App() {
   const returnPath = requestedReturnPath ?? '/'
   const currentPath = location.pathname + location.search + location.hash
   const isPasswordSetup = useMatch('/change-password') !== null
+  const isAdminSetup = useMatch('/setup') !== null
 
   useEffect(() => {
     const controller = new AbortController()
@@ -34,9 +37,15 @@ function App() {
     window.addEventListener(sessionExpiredEvent, expire)
     void api.session(controller.signal).then((user) => {
       if (!controller.signal.aborted) setAccount(user)
-    }).catch((error) => {
+    }).catch(async (error) => {
       if (controller.signal.aborted) return
-      if (!(error instanceof ApiError && error.status === 401)) setSessionError('无法连接账号服务，请稍后重试')
+      if (error instanceof ApiError && error.status === 401) {
+        const setup = await api.setupStatus(controller.signal).catch(() => null)
+        if (controller.signal.aborted) return
+        setInitialSetup(setup)
+      } else {
+        setSessionError('无法连接账号服务，请稍后重试')
+      }
       setAccount(null)
     })
     return () => { controller.abort(); window.removeEventListener(sessionExpiredEvent, expire) }
@@ -44,6 +53,7 @@ function App() {
 
   function onLogin(user: Account) {
     setSessionError('')
+    setInitialSetup(null)
     setAccount(user)
   }
 
@@ -56,10 +66,16 @@ function App() {
 
   if (account === undefined) return <main className="session-loading"><Spin size="large" aria-label="正在检查登录状态" /></main>
   if (!account) {
+    if (initialSetup?.required) {
+      if (isAdminSetup) return <AdminSetupPage available={initialSetup.available} onCreated={onLogin} onAlreadyCreated={() => setInitialSetup(null)} />
+      const from = ['/login', '/register'].includes(location.pathname) ? returnPath : currentPath
+      return <Navigate to="/setup" state={{ from }} replace />
+    }
     if (location.pathname === '/register') return <RegisterPage />
+    const from = isPasswordSetup ? requestedReturnPath ?? '/account' : isAdminSetup ? returnPath : currentPath
     return location.pathname === '/login'
       ? <LoginPage onLogin={onLogin} sessionError={sessionError} />
-      : <Navigate to="/login" state={{ from: isPasswordSetup ? requestedReturnPath ?? '/account' : currentPath }} replace />
+      : <Navigate to="/login" state={{ from }} replace />
   }
   if (account.mustChangePassword) {
     if (isPasswordSetup) {
@@ -71,6 +87,7 @@ function App() {
   return <AccountContext.Provider value={account}>
     <Routes>
       <Route path="login" element={<Navigate to={returnPath} replace />} />
+      <Route path="setup" element={<Navigate to={returnPath} replace />} />
       <Route path="register" element={<Navigate to="/" replace />} />
       <Route path="change-password" element={<Navigate to={requestedReturnPath ?? '/account'} replace />} />
       <Route element={<AppShell account={account} onLogout={logout} />}>

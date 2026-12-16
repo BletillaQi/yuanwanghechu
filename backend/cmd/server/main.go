@@ -70,7 +70,8 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	handler, err := router.New(path, accounts, workspace, secureCookie)
+	trustSetupProxy := os.Getenv("ADMIN_SETUP_TRUST_PROXY") == "true"
+	handler, err := router.New(path, accounts, workspace, secureCookie, trustSetupProxy)
 	if err != nil {
 		log.Fatal(err)
 	}

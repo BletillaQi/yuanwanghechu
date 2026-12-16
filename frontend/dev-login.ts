@@ -1,4 +1,5 @@
 import { readFile } from 'node:fs/promises'
+import type { IncomingMessage } from 'node:http'
 import { resolve } from 'node:path'
 import type { Plugin } from 'vite'
 
@@ -6,6 +7,11 @@ const endpoint = '/__local-dev/session'
 const username = 'local-dev'
 const loopback = /^(127\.0\.0\.1|localhost|\[::1\])(?::\d+)?$/i
 const localAddresses = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1'])
+
+export function isLocalDevelopmentRequest(req: IncomingMessage) {
+  return loopback.test(req.headers.host ?? '') && localAddresses.has(req.socket.remoteAddress ?? '') &&
+    !req.headers.forwarded && !req.headers['x-forwarded-for'] && !req.headers['x-forwarded-host'] && !req.headers['x-real-ip']
+}
 
 export function localDevelopmentLogin(apiTarget: string): Plugin {
   return {
@@ -18,8 +24,7 @@ export function localDevelopmentLogin(apiTarget: string): Plugin {
         res.setHeader('Cache-Control', 'no-store')
         const deny = (status: number) => { res.statusCode = status; res.end() }
         const host = req.headers.host ?? ''
-        if (!loopback.test(host) || !localAddresses.has(req.socket.remoteAddress ?? '') ||
-          req.headers.forwarded || req.headers['x-forwarded-for'] || req.headers['x-forwarded-host']) {
+        if (!isLocalDevelopmentRequest(req)) {
           deny(404)
           return
         }

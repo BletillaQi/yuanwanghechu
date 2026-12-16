@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"log"
+	"net"
 	"net/http"
 	"net/netip"
 	"net/url"
@@ -16,12 +17,15 @@ import (
 const sessionCookie = "yuanwanghechu_session"
 
 type accountRoutes struct {
-	store  *auth.Store
-	secure bool
+	store           *auth.Store
+	secure          bool
+	trustSetupProxy bool
 }
 type accountKey struct{}
 
 func (a accountRoutes) register(mux *http.ServeMux) {
+	mux.HandleFunc("GET /api/auth/setup", a.setupStatus)
+	mux.HandleFunc("POST /api/auth/setup", a.completeSetup)
 	mux.HandleFunc("POST /api/auth/login", a.login)
 	mux.HandleFunc("POST /api/auth/register", a.registerAccount)
 	mux.HandleFunc("POST /api/auth/logout", a.logout)
@@ -48,6 +52,10 @@ func (a accountRoutes) protect(next *http.ServeMux) http.Handler {
 			return
 		}
 		path := r.URL.Path
+		if path == "/api/auth/setup" && (readOnly || r.Method == http.MethodPost) {
+			next.ServeHTTP(w, r)
+			return
+		}
 		if r.Method == http.MethodPost && (path == "/api/auth/login" || path == "/api/auth/logout" || path == "/api/auth/register") {
 			next.ServeHTTP(w, r)
 			return
@@ -109,6 +117,55 @@ func cookieToken(r *http.Request) string {
 func (a accountRoutes) setCookie(w http.ResponseWriter, r *http.Request, token string, maxAge int) {
 	http.SetCookie(w, &http.Cookie{Name: sessionCookie, Value: token, Path: "/api",
 		HttpOnly: true, Secure: a.secure || r.TLS != nil, SameSite: http.SameSiteStrictMode, MaxAge: maxAge})
+}
+
+func (a accountRoutes) allowsSetup(r *http.Request) bool {
+	host := r.Host
+	if name, _, err := net.SplitHostPort(host); err == nil {
+		host = name
+	}
+	if !strings.EqualFold(host, "localhost") && !net.ParseIP(strings.Trim(host, "[]")).IsLoopback() {
+		return false
+	}
+	for _, header := range []string{"Forwarded", "X-Forwarded-For", "X-Forwarded-Host", "X-Real-IP"} {
+		if r.Header.Get(header) != "" {
+			return false
+		}
+	}
+	if a.trustSetupProxy {
+		// Compose keeps the API private and Nginx sets this header only on the loopback setup port.
+		return r.Header.Get("X-Platform-Local-Setup") == "1"
+	}
+	peer, err := netip.ParseAddrPort(r.RemoteAddr)
+	return err == nil && peer.Addr().Unmap().IsLoopback()
+}
+
+func (a accountRoutes) setupStatus(w http.ResponseWriter, r *http.Request) {
+	required, err := a.store.SetupRequired(r.Context())
+	if err != nil {
+		accountError(w, err)
+		return
+	}
+	respond(w, http.StatusOK, map[string]bool{"required": required, "available": required && a.allowsSetup(r)})
+}
+
+func (a accountRoutes) completeSetup(w http.ResponseWriter, r *http.Request) {
+	if !a.allowsSetup(r) {
+		reject(w, http.StatusForbidden, "请从服务器本机的设置入口创建首个管理员")
+		return
+	}
+	var input auth.RegistrationInput
+	if decode(r, &input) != nil {
+		accountError(w, auth.ErrInvalid)
+		return
+	}
+	user, token, err := a.store.SetupFirstAdministrator(r.Context(), input)
+	if err != nil {
+		accountError(w, err)
+		return
+	}
+	a.setCookie(w, r, token, int(auth.SessionLifetime.Seconds()))
+	respond(w, http.StatusCreated, user)
 }
 
 func (a accountRoutes) login(w http.ResponseWriter, r *http.Request) {
@@ -239,6 +296,10 @@ func accountError(w http.ResponseWriter, err error) {
 		reject(w, http.StatusUnauthorized, "账号或密码错误，或账号已停用")
 	case errors.Is(err, auth.ErrPendingApproval):
 		reject(w, http.StatusForbidden, "账号待审核，请在管理员启用后登录")
+	case errors.Is(err, auth.ErrSetupRequired):
+		reject(w, http.StatusConflict, "请先创建首个管理员")
+	case errors.Is(err, auth.ErrSetupComplete):
+		reject(w, http.StatusConflict, "管理员初始化已完成，请直接登录")
 	case errors.Is(err, auth.ErrUnauthorized):
 		reject(w, http.StatusUnauthorized, "请重新登录")
 	case errors.Is(err, auth.ErrForbidden):

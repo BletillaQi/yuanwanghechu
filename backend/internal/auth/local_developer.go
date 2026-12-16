@@ -23,6 +23,14 @@ func (s *Store) ProvisionLocalDeveloper(ctx context.Context, password string) er
 	}
 	defer tx.Rollback()
 
+	required, err := setupRequired(ctx, tx)
+	if err != nil {
+		return err
+	}
+	if required {
+		return ErrSetupRequired
+	}
+
 	user, err := readUser(tx.QueryRowContext(ctx, `INSERT INTO auth_users
 		(username, display_name, role, password_hash, must_change_password, is_test_account)
 		VALUES ($1, $2, $3, $4, false, true) ON CONFLICT (username) DO NOTHING RETURNING `+userColumns,

@@ -16,13 +16,13 @@ $env:POSTGRES_DB = 'platform'
 $env:POSTGRES_PASSWORD = [guid]::NewGuid().ToString('N')
 docker run -d --name yuanwanghechu-postgres -p 127.0.0.1:5432:5432 --env POSTGRES_USER --env POSTGRES_DB --env POSTGRES_PASSWORD -v yuanwanghechu-pgdata:/var/lib/postgresql/data postgres:17
 $env:DATABASE_URL = "postgres://platform:$($env:POSTGRES_PASSWORD)@127.0.0.1:5432/platform?sslmode=disable"
-$env:BOOTSTRAP_ADMIN_USERNAME = 'admin'
-$env:BOOTSTRAP_ADMIN_PASSWORD = Read-Host '设置临时管理员密码（至少 15 个字符）' -MaskInput
 Set-Location backend
 go run ./cmd/server
 ```
 
-后端启动时创建账号所需数据表。数据库为空时使用两个 `BOOTSTRAP_ADMIN_*` 环境变量创建首个管理员。初始化完成后可移除这两个变量，后续启动只需保留 `DATABASE_URL`。在另一个终端从 `frontend/` 运行 `npm run dev`，打开登录页，使用临时密码登录后立即设置新密码。对外部署使用 HTTPS，同源代理 `/api` 时保留原始 `Host`，并设置 `COOKIE_SECURE=true`。远程 PostgreSQL 连接应验证数据库服务器证书。
+后端启动时创建所需数据表。在另一个终端从 `frontend/` 运行 `npm run dev`，然后用本机浏览器打开 `http://127.0.0.1:5173/setup`。空数据库会显示管理员设置页，填写账号、姓名和密码即可创建首个管理员并登录。Docker Compose 使用单独的服务器本机设置端口。
+
+无人值守部署可设置 `BOOTSTRAP_ADMIN_USERNAME` 和 `BOOTSTRAP_ADMIN_PASSWORD` 预置管理员，使用该临时密码首次登录时须改密。对外部署使用 HTTPS，同源代理 `/api` 时保留原始 `Host`，并设置 `COOKIE_SECURE=true`。远程 PostgreSQL 连接应验证数据库服务器证书。
 
 ## 单服务器文件持久化
 
@@ -49,8 +49,9 @@ FILE_STORAGE_DIR=/srv/yuanwanghechu/files
 
 管理员也可直接建号、编辑、启停、删除账号或重置密码。用户使用管理员设置的临时密码登录时须改密。账号停用、删除、角色变更和重置密码时撤销旧会话。会话使用 12 小时有效的 HttpOnly Cookie，审计表 `auth_audit_log` 保留注册、审核、登录、退出、改密和管理操作。
 
-健康检查、注册、登录和退出支持匿名请求。其余接口要求有效会话。命令行调用先向 `POST /api/auth/login` 提交 `{"username":"…","password":"…"}`，保存响应 Cookie 并随业务请求发送。持临时密码的账号须在调用业务接口前完成改密。
+健康检查、首次设置、注册、登录和退出支持匿名请求。业务接口要求有效会话。命令行调用先向 `POST /api/auth/login` 提交 `{"username":"…","password":"…"}`，保存响应 Cookie 并随业务请求发送。持临时密码的账号须在调用业务接口前完成改密。
 
+- `GET /api/auth/setup` 查询首次设置状态。`POST /api/auth/setup` 通过本机设置入口创建首个管理员并签发会话。
 - `POST /api/auth/register` 接收 `username`、`displayName`、`password`，提交成功返回 201，审核后再登录。
 - `POST /api/auth/login`、`POST /api/auth/logout`、`GET /api/auth/session`、`POST /api/auth/password`
 - `GET|POST /api/users`、`PATCH|DELETE /api/users/{id}`，仅限管理员

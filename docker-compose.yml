@@ -33,6 +33,7 @@ services:
       DATA_FILE: /data/state.json
       FILE_STORAGE_DIR: /data/uploads
       COOKIE_SECURE: "${COOKIE_SECURE:-false}"
+      ADMIN_SETUP_TRUST_PROXY: "true"
       BOOTSTRAP_ADMIN_USERNAME: "${BOOTSTRAP_ADMIN_USERNAME:-admin}"
       BOOTSTRAP_ADMIN_PASSWORD: "${BOOTSTRAP_ADMIN_PASSWORD:-}"
     volumes:
@@ -57,6 +58,9 @@ services:
       - target: 80
         published: "${WEB_PORT:-8080}"
         host_ip: "${WEB_BIND:-127.0.0.1}"
+      - target: 81
+        published: "${ADMIN_SETUP_PORT:-8081}"
+        host_ip: "127.0.0.1"
     healthcheck:
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/api/health"]
       interval: 3s

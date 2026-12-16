@@ -29,7 +29,7 @@ type Server struct {
 	workspace *store.Workspace
 }
 
-func New(path string, accountStore *auth.Store, workspace *store.Workspace, secureCookie bool) (http.Handler, error) {
+func New(path string, accountStore *auth.Store, workspace *store.Workspace, secureCookie, trustSetupProxy bool) (http.Handler, error) {
 	if accountStore == nil || workspace == nil {
 		return nil, errors.New("account and workspace storage are required")
 	}
@@ -37,7 +37,7 @@ func New(path string, accountStore *auth.Store, workspace *store.Workspace, secu
 	if err != nil {
 		return nil, err
 	}
-	accounts := accountRoutes{store: accountStore, secure: secureCookie}
+	accounts := accountRoutes{store: accountStore, secure: secureCookie, trustSetupProxy: trustSetupProxy}
 	accounts.register(mux)
 	return middleware.Wrap(accounts.protect(mux)), nil
 }

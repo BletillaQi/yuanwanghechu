@@ -83,11 +83,11 @@ func (s *Store) initialize(ctx context.Context, username, password string) error
 	if _, err := tx.ExecContext(ctx, schema); err != nil {
 		return err
 	}
-	var hasUsers bool
-	if err := tx.QueryRowContext(ctx, "SELECT EXISTS (SELECT 1 FROM auth_users)").Scan(&hasUsers); err != nil {
+	required, err := setupRequired(ctx, tx)
+	if err != nil {
 		return err
 	}
-	if !hasUsers {
+	if required && password != "" {
 		username = normalizeUsername(username)
 		if !usernamePattern.MatchString(username) || !validPassword(password) {
 			return errors.New("set BOOTSTRAP_ADMIN_USERNAME and BOOTSTRAP_ADMIN_PASSWORD (15 characters minimum) to create the first administrator")
@@ -96,7 +96,7 @@ func (s *Store) initialize(ctx context.Context, username, password string) error
 		if err != nil {
 			return err
 		}
-		admin, err := insertUser(ctx, tx, UserInput{Username: username, DisplayName: "平台管理员", Role: Admin}, hash)
+		admin, err := insertUser(ctx, tx, UserInput{Username: username, DisplayName: "平台管理员", Role: Admin}, hash, true)
 		if err != nil {
 			return err
 		}

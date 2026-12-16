@@ -31,6 +31,14 @@ func (s *Store) Register(ctx context.Context, registration RegistrationInput, cl
 	}
 	defer tx.Rollback()
 
+	required, err := setupRequired(ctx, tx)
+	if err != nil {
+		return err
+	}
+	if required {
+		return ErrSetupRequired
+	}
+
 	user, err := readUser(tx.QueryRowContext(ctx, `INSERT INTO auth_users
 		(username, display_name, role, password_hash, active, must_change_password, pending_approval)
 		VALUES ($1, $2, $3, $4, false, false, true) RETURNING `+userColumns,

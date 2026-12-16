@@ -23,10 +23,10 @@ func (s *Store) Users(ctx context.Context) ([]User, error) {
 	return result, rows.Err()
 }
 
-func insertUser(ctx context.Context, tx *sql.Tx, input UserInput, hash string) (User, error) {
+func insertUser(ctx context.Context, tx *sql.Tx, input UserInput, hash string, mustChangePassword bool) (User, error) {
 	return readUser(tx.QueryRowContext(ctx, `INSERT INTO auth_users
-		(username, display_name, role, password_hash) VALUES ($1, $2, $3, $4) RETURNING `+userColumns,
-		input.Username, input.DisplayName, input.Role, hash))
+		(username, display_name, role, password_hash, must_change_password) VALUES ($1, $2, $3, $4, $5) RETURNING `+userColumns,
+		input.Username, input.DisplayName, input.Role, hash, mustChangePassword))
 }
 
 func (s *Store) CreateUser(ctx context.Context, actorID int64, input UserInput) (User, error) {
@@ -38,7 +38,7 @@ func (s *Store) CreateUser(ctx context.Context, actorID int64, input UserInput) 
 		return User{}, err
 	}
 	return s.manage(ctx, actorID, func(tx *sql.Tx, _ User) (User, string, error) {
-		user, err := insertUser(ctx, tx, input, hash)
+		user, err := insertUser(ctx, tx, input, hash, true)
 		return user, "user_created", err
 	})
 }

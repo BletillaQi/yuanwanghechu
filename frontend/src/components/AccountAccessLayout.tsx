@@ -2,17 +2,24 @@ import { Button } from 'antd'
 import { useId, type ReactNode } from 'react'
 import { useHref, useLinkClickHandler, useLocation } from 'react-router-dom'
 
+type AccessAction = { to: string; label: string; icon: ReactNode }
+
+function AccountAccessLink({ to, label, icon }: AccessAction) {
+  const { state } = useLocation()
+  const href = useHref(to)
+  const onClick = useLinkClickHandler(to, { state })
+
+  return <Button href={href} onClick={onClick} icon={icon} size="large" block>{label}</Button>
+}
+
 export function AccountAccessLayout({ title, description, secondaryAction, extraAction, children }: {
   title: string
   description?: string
-  secondaryAction: { to: string; label: string; icon: ReactNode }
+  secondaryAction?: AccessAction
   extraAction?: ReactNode
   children: ReactNode
 }) {
   const titleId = useId()
-  const { state } = useLocation()
-  const actionHref = useHref(secondaryAction.to)
-  const onActionClick = useLinkClickHandler(secondaryAction.to, { state })
 
   return (
     <main className="login-screen">
@@ -25,12 +32,10 @@ export function AccountAccessLayout({ title, description, secondaryAction, extra
             {description && <p>{description}</p>}
           </div>
           {children}
-          <div className="login-actions">
-            <Button href={actionHref} onClick={onActionClick} icon={secondaryAction.icon} size="large" block>
-              {secondaryAction.label}
-            </Button>
+          {(secondaryAction || extraAction) && <div className="login-actions">
+            {secondaryAction && <AccountAccessLink {...secondaryAction} />}
             {extraAction}
-          </div>
+          </div>}
         </section>
       </div>
     </main>

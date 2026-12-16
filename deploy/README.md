@@ -10,13 +10,25 @@
 test -f .env || cp .env.example .env
 ```
 
-编辑 `.env`，为 `POSTGRES_PASSWORD` 和 `BOOTSTRAP_ADMIN_PASSWORD` 设置不同的随机密码。首次登录用的管理员密码至少 15 个字符。然后运行：
+在 `.env` 为 `POSTGRES_PASSWORD` 设置随机的数据库密码，然后启动平台。
 
 ```sh
 docker compose up -d --build
 ```
 
-容器依次启动 PostgreSQL、后端和网页。PostgreSQL 首次启动时建立 `platform` 数据库，后端连接后自动建表。默认从服务器的 `http://127.0.0.1:8080/login` 访问，首次登录使用 `admin` 和设置的临时密码。
+容器依次启动 PostgreSQL、后端和网页。PostgreSQL 首次启动时建立 `platform` 数据库，后端连接后自动建表。
+
+空数据库首次部署时，在服务器本机打开 `http://127.0.0.1:8081/setup`。填写管理员账号、姓名和至少 15 个字符的密码，然后点击「创建并登录」。设置端口可通过 `ADMIN_SETUP_PORT` 修改，默认只发布到服务器的 `127.0.0.1`。
+
+服务器没有浏览器时，可以从自己的电脑建立 SSH 转发。保持终端连接，再打开本机的 `http://127.0.0.1:8081/setup`。
+
+```sh
+ssh -L 8081:127.0.0.1:8081 部署账号@服务器地址
+```
+
+创建成功后，普通访问入口 `http://127.0.0.1:8080/login` 即可用于登录。对外 HTTPS 反向代理应转发到普通访问端口 `WEB_PORT`。
+
+无人值守部署可以在 `.env` 设置 `BOOTSTRAP_ADMIN_USERNAME` 和 `BOOTSTRAP_ADMIN_PASSWORD`。后端启动时预置管理员，使用该临时密码首次登录时需要更换密码。
 
 ## 单独启动 PostgreSQL
 

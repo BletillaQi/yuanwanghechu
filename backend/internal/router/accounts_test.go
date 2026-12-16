@@ -23,7 +23,8 @@ import (
 	"yuanwanghechu/backend/internal/store"
 )
 
-func TestPostgresAccountAndWorkspaceLifecycle(t *testing.T) {
+func accountTestSchema(t *testing.T) (context.Context, *sql.DB, string, string) {
+	t.Helper()
 	dsn := os.Getenv("ACCOUNT_TEST_DATABASE_URL")
 	if dsn == "" {
 		t.Skip("set ACCOUNT_TEST_DATABASE_URL to a PostgreSQL test database")
@@ -36,23 +37,27 @@ func TestPostgresAccountAndWorkspaceLifecycle(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer db.Close()
+	t.Cleanup(func() { _ = db.Close() })
 	ctx, cancel := context.WithTimeout(context.Background(), 45*time.Second)
-	defer cancel()
+	t.Cleanup(cancel)
 
 	testSchema := fmt.Sprintf("account_test_%d", time.Now().UnixNano())
 	if _, err := db.ExecContext(ctx, "CREATE SCHEMA "+testSchema); err != nil {
 		t.Fatal(err)
 	}
-	defer func() {
+	t.Cleanup(func() {
 		if _, err := db.Exec("DROP SCHEMA " + testSchema + " CASCADE"); err != nil {
 			t.Error(err)
 		}
-	}()
+	})
 	settings := baseURL.Query()
 	settings.Set("search_path", testSchema)
 	baseURL.RawQuery = settings.Encode()
+	return ctx, db, testSchema, baseURL.String()
+}
 
+func TestPostgresAccountAndWorkspaceLifecycle(t *testing.T) {
+	ctx, db, testSchema, testDSN := accountTestSchema(t)
 	const temporary = "temporary pass phrase"
 	const permanent = "new secret pass phrase"
 	directory := t.TempDir()
@@ -74,7 +79,7 @@ func TestPostgresAccountAndWorkspaceLifecycle(t *testing.T) {
 	}
 	open := func(name, password string) (*sql.DB, *auth.Store, *store.Workspace, http.Handler) {
 		t.Helper()
-		connection, err := store.OpenPostgres(baseURL.String())
+		connection, err := store.OpenPostgres(testDSN)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -87,7 +92,7 @@ func TestPostgresAccountAndWorkspaceLifecycle(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		handler, err := New(state, accounts, workspace, true)
+		handler, err := New(state, accounts, workspace, true, false)
 		if err != nil {
 			t.Fatal(err)
 		}
